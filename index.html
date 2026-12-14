@@ -2300,7 +2300,7 @@
       ttsInfoLine2: '중계가 나오지 않으면, [처음부터] 버튼을 눌러 게임을 다시 시작해 보세요.',
       ttsInfoLine3: '기기/설정에 따라 음성 데이터가 있어도 중계가 되지 않을 수 있습니다.',
       ttsInfoOk: '확인',
-      defaultNames: ['대왕', '여왕', '왕자', '공주', '장군', '의사'],
+      defaultNames: ['에이스', '루키', '챔피언', '레전드', '드리프터', '스프린터'],
       defaultAIName: '사막봇',
       aiAutoTag: 'AI 자동',
       aiChipTag: 'AI',
@@ -2503,7 +2503,7 @@
       ttsInfoLine2: 'If you don\'t hear the commentary, press the [Restart] button to start the game again.',
       ttsInfoLine3: 'Depending on your device or settings, the commentary may not play even if voice data is installed.',
       ttsInfoOk: 'OK',
-      defaultNames: ['Great King', 'Queen', 'Prince', 'Princess', 'General', 'Doctor'],
+      defaultNames: ['Ace', 'Rookie', 'Champion', 'Legend', 'Drifter', 'Sprinter'],
       defaultAIName: 'SandBot',
       aiAutoTag: 'AI Auto',
       aiChipTag: 'AI',
@@ -2703,7 +2703,7 @@
       ttsInfoLine2: 'Si no se escucha la narración, pulsa el botón [Reiniciar] para empezar el juego de nuevo.',
       ttsInfoLine3: 'Según el dispositivo o los ajustes, la narración puede no sonar aunque haya datos de voz instalados.',
       ttsInfoOk: 'Aceptar',
-      defaultNames: ['Gran Rey', 'Reina', 'Príncipe', 'Princesa', 'General', 'Doctor'],
+      defaultNames: ['As', 'Novato', 'Campeón', 'Leyenda', 'Drifter', 'Velocista'],
       defaultAIName: 'BotArena',
       aiAutoTag: 'IA Auto',
       aiChipTag: 'IA',
@@ -2903,7 +2903,7 @@
       ttsInfoLine2: 'Se a narração não for reproduzida, toque no botão [Reiniciar] para começar o jogo de novo.',
       ttsInfoLine3: 'Dependendo do dispositivo ou das configurações, a narração pode não funcionar mesmo com os dados de voz instalados.',
       ttsInfoOk: 'OK',
-      defaultNames: ['Grande Rei', 'Rainha', 'Príncipe', 'Princesa', 'General', 'Médico'],
+      defaultNames: ['Ás', 'Novato', 'Campeão', 'Lenda', 'Drifter', 'Velocista'],
       defaultAIName: 'BotAreia',
       aiAutoTag: 'IA Auto',
       aiChipTag: 'IA',
@@ -3103,7 +3103,7 @@
       ttsInfoLine2: '実況が聞こえない場合は、[最初から]ボタンを押してゲームをやり直してください。',
       ttsInfoLine3: '端末や設定によっては、音声データがあっても実況が流れないことがあります。',
       ttsInfoOk: '確認',
-      defaultNames: ['大王', '女王', '王子', '王女', '将軍', '医師'],
+      defaultNames: ['エース', 'ルーキー', 'チャンピオン', 'レジェンド', 'ドリフター', 'スプリンター'],
       defaultAIName: '砂漠ボット',
       aiAutoTag: 'AI 自動',
       aiChipTag: 'AI',
@@ -4451,11 +4451,11 @@
 
   function getDefaultNamesByLang(lang) {
     const l = lang || ((typeof tempLang !== 'undefined' && tempLang) || (typeof config !== 'undefined' && config.lang) || 'en');
-    if (l === 'en') return ['Great King', 'Queen', 'Prince', 'Princess', 'General', 'Doctor'];
-    if (l === 'es') return ['Gran Rey', 'Reina', 'Príncipe', 'Princesa', 'General', 'Doctor'];
-    if (l === 'pt') return ['Grande Rei', 'Rainha', 'Príncipe', 'Princesa', 'General', 'Médico'];
-    if (l === 'ja') return ['大王', '女王', '王子', '王女', '将軍', '医師'];
-    return ['대왕', '여왕', '왕자', '공주', '장군', '의사'];
+    if (l === 'en') return ['Ace', 'Rookie', 'Champion', 'Legend', 'Drifter', 'Sprinter'];
+    if (l === 'es') return ['As', 'Novato', 'Campeón', 'Leyenda', 'Drifter', 'Velocista'];
+    if (l === 'pt') return ['Ás', 'Novato', 'Campeão', 'Lenda', 'Drifter', 'Velocista'];
+    if (l === 'ja') return ['エース', 'ルーキー', 'チャンピオン', 'レジェンド', 'ドリフター', 'スプリンター'];
+    return ['에이스', '루키', '챔피언', '레전드', '드리프터', '스프린터'];
   }
 
   function formatPodiumButtonLabel(rawText, lang) {
