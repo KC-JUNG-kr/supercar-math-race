@@ -1637,7 +1637,7 @@
       font-size: 20px;
     }
     .start-events-strip {
-      grid-template-columns: repeat(5, 1fr);
+      grid-template-columns: repeat(6, 1fr);
     }
     .start-ev-chip .ev-ico {
       font-size: 22px;
@@ -1803,7 +1803,7 @@
     .event-picker-item { background: #ffffff; border-color: var(--race-navy2); }
     .event-picker-left { color: var(--race-navy2); }
     .event-picker-select { border-color: var(--race-red); color: var(--race-navy2); }
-    #settingsModal #evCountPit, #settingsModal #evCountRain, #settingsModal #evCountSpin, #settingsModal #evCountSafety, #settingsModal #evCountBreakdown {
+    #settingsModal #evCountPit, #settingsModal #evCountRain, #settingsModal #evCountSpin, #settingsModal #evCountSafety, #settingsModal #evCountBreakdown, #settingsModal #evCountRocket {
       width: 26% !important; max-width: 26% !important; min-width: 36px !important; flex: 0 0 26% !important; font-size: 18px; padding-left: 4px; padding-right: 2px;
     }
     .event-action-btn { background: #ffffff; border-color: var(--race-navy2); color: var(--race-navy2); }
@@ -1850,6 +1850,31 @@
     }
     @media (max-width: 360px) { .sw-label { font-size: 18px; } .sw-digit { width: 18px; height: 31px; } }
 
+    /* ===== 광고판: LED 전광판, 글씨가 왼쪽에서 오른쪽으로 흘러가며 사라짐 ===== */
+    .ad-board {
+      position: relative; width: 100%; height: 38px; flex-shrink: 0;
+      background: #050505; border: 2px solid #2a3242; border-radius: 8px;
+      box-shadow: inset 0 0 14px rgba(0,0,0,0.9), 0 2px 0 var(--race-red);
+      overflow: hidden;
+    }
+    .ad-board::after {
+      content: ''; position: absolute; inset: 0; pointer-events: none;
+      background-image: radial-gradient(circle, rgba(0,0,0,0) 45%, rgba(0,0,0,0.55) 46%);
+      background-size: 3px 3px;
+    }
+    .ad-board-track { position: absolute; inset: 0; overflow: hidden; }
+    .ad-board-text {
+      position: absolute; top: 50%; left: 0; white-space: nowrap;
+      font-family: 'Courier New', ui-monospace, monospace; font-size: 22px; font-weight: 900; letter-spacing: 4px;
+      color: #ffb300; text-shadow: 0 0 4px #ff8c00, 0 0 10px rgba(255,140,0,0.65);
+      animation: adBoardScroll 8s linear infinite;
+    }
+    @keyframes adBoardScroll {
+      from { left: 0; transform: translate(-100%, -50%); }
+      to   { left: 100%; transform: translate(0, -50%); }
+    }
+    @media (prefers-reduced-motion: reduce) { .ad-board-text { animation: none; left: 50%; transform: translate(-50%, -50%); } }
+
   </style>
 </head>
 <body>
@@ -1875,6 +1900,7 @@
           <div class="start-ev-chip"><span class="ev-ico">🌀</span></div>
           <div class="start-ev-chip"><span class="ev-ico">🚨</span></div>
           <div class="start-ev-chip"><span class="ev-ico">💥</span></div>
+          <div class="start-ev-chip"><span class="ev-ico">🚀</span></div>
         </div>
       </div>
 
@@ -1897,6 +1923,11 @@
     <!-- 플레이어 상태 바 (박스 2) -->
     <div class="players-bar" id="playersBar"></div>
 
+    <!-- 광고판 (실제 광고가 들어오기 전 임시 문구) -->
+    <div class="ad-board" id="adBoard" aria-label="Advertisement">
+      <div class="ad-board-track"><span class="ad-board-text" id="adBoardText">YOUR AD HERE</span></div>
+    </div>
+
     <!-- 보드 및 이벤트 범례 (박스 5) -->
     <div class="board-wrapper">
       <div class="board-grid" id="boardGrid"></div>
@@ -1906,6 +1937,7 @@
         <span class="legend-item"><span class="legend-icon">🌀</span></span>
         <span class="legend-item"><span class="legend-icon">🚨</span></span>
         <span class="legend-item"><span class="legend-icon">💥</span></span>
+        <span class="legend-item"><span class="legend-icon">🚀</span></span>
       </div>
     </div>
 
@@ -2017,9 +2049,13 @@
             <div class="event-picker-left"><span>🚨</span><span id="pickLblSafety">세이프티카</span></div>
             <select class="event-picker-select" id="evCountSafety" data-ev="safety" onchange="onEventDropdownChange('safety')"></select>
           </div>
-          <div class="event-picker-item" style="grid-column: 1 / -1;">
+          <div class="event-picker-item">
             <div class="event-picker-left"><span>💥</span><span id="pickLblBreakdown">차량 고장</span></div>
             <select class="event-picker-select" id="evCountBreakdown" data-ev="breakdown" onchange="onEventDropdownChange('breakdown')"></select>
+          </div>
+          <div class="event-picker-item">
+            <div class="event-picker-left"><span>🚀</span><span id="pickLblRocket">로켓 엔진</span></div>
+            <select class="event-picker-select" id="evCountRocket" data-ev="rocket" onchange="onEventDropdownChange('rocket')"></select>
           </div>
         </div>
 
@@ -3180,7 +3216,7 @@
       lblCellsPerLap: '한 랩 칸 수',
       lapUnit: (n) => `${n}랩`,
       cellUnit: (n) => `${n}칸`,
-      circuitNames: ['ㄱ서킷', 'ㄴ서킷', 'ㄷ서킷', 'ㄹ서킷', 'ㅅ서킷', 'ㅈ서킷', 'ㅏ서킷', 'ㅑ서킷', 'ㅗ서킷'],
+      circuitNames: ['ㄱ서킷', 'ㄴ서킷', 'ㄷ서킷', 'ㄹ서킷', 'ㅅ서킷', 'ㅈ서킷', 'ㅏ서킷', 'ㅑ서킷', 'ㅌ서킷'],
       defaultAIName: '레이스봇',
       camelColors: ['레드', '네이비', '올리브', '블랙', '실버', '오렌지', '틸', '옐로'],
       colorTitle: '자동차 색상 변경',
@@ -3219,7 +3255,7 @@
       lblCellsPerLap: 'Spaces per lap',
       lapUnit: (n) => `${n} lap${n > 1 ? 's' : ''}`,
       cellUnit: (n) => `${n} spaces`,
-      circuitNames: ['ㄱ Circuit', 'ㄴ Circuit', 'ㄷ Circuit', 'ㄹ Circuit', 'ㅅ Circuit', 'ㅈ Circuit', 'ㅏ Circuit', 'ㅑ Circuit', 'ㅗ Circuit'],
+      circuitNames: ['ㄱ Circuit', 'ㄴ Circuit', 'ㄷ Circuit', 'ㄹ Circuit', 'ㅅ Circuit', 'ㅈ Circuit', 'ㅏ Circuit', 'ㅑ Circuit', 'ㅌ Circuit'],
       defaultAIName: 'RaceBot',
       camelColors: ['Red', 'Navy', 'Olive', 'Black', 'Silver', 'Orange', 'Teal', 'Yellow'],
       colorTitle: 'Change car color',
@@ -3258,7 +3294,7 @@
       lblCellsPerLap: 'Casillas por vuelta',
       lapUnit: (n) => `${n} vuelta${n > 1 ? 's' : ''}`,
       cellUnit: (n) => `${n} casillas`,
-      circuitNames: ['Circuito ㄱ', 'Circuito ㄴ', 'Circuito ㄷ', 'Circuito ㄹ', 'Circuito ㅅ', 'Circuito ㅈ', 'Circuito ㅏ', 'Circuito ㅑ', 'Circuito ㅗ'],
+      circuitNames: ['Circuito ㄱ', 'Circuito ㄴ', 'Circuito ㄷ', 'Circuito ㄹ', 'Circuito ㅅ', 'Circuito ㅈ', 'Circuito ㅏ', 'Circuito ㅑ', 'Circuito ㅌ'],
       defaultAIName: 'BotRacer',
       camelColors: ['Rojo', 'Azul marino', 'Oliva', 'Negro', 'Plata', 'Naranja', 'Turquesa', 'Amarillo'],
       colorTitle: 'Cambiar color del coche',
@@ -3297,7 +3333,7 @@
       lblCellsPerLap: 'Casas por volta',
       lapUnit: (n) => `${n} volta${n > 1 ? 's' : ''}`,
       cellUnit: (n) => `${n} casas`,
-      circuitNames: ['Circuito ㄱ', 'Circuito ㄴ', 'Circuito ㄷ', 'Circuito ㄹ', 'Circuito ㅅ', 'Circuito ㅈ', 'Circuito ㅏ', 'Circuito ㅑ', 'Circuito ㅗ'],
+      circuitNames: ['Circuito ㄱ', 'Circuito ㄴ', 'Circuito ㄷ', 'Circuito ㄹ', 'Circuito ㅅ', 'Circuito ㅈ', 'Circuito ㅏ', 'Circuito ㅑ', 'Circuito ㅌ'],
       defaultAIName: 'BotPiloto',
       camelColors: ['Vermelho', 'Azul-marinho', 'Oliva', 'Preto', 'Prata', 'Laranja', 'Azul-Verde', 'Amarelo'],
       colorTitle: 'Mudar cor do carro',
@@ -3336,7 +3372,7 @@
       lblCellsPerLap: '1周のマス数',
       lapUnit: (n) => `${n}周`,
       cellUnit: (n) => `${n}マス`,
-      circuitNames: ['ㄱサーキット', 'ㄴサーキット', 'ㄷサーキット', 'ㄹサーキット', 'ㅅサーキット', 'ㅈサーキット', 'ㅏサーキット', 'ㅑサーキット', 'ㅗサーキット'],
+      circuitNames: ['ㄱサーキット', 'ㄴサーキット', 'ㄷサーキット', 'ㄹサーキット', 'ㅅサーキット', 'ㅈサーキット', 'ㅏサーキット', 'ㅑサーキット', 'ㅌサーキット'],
       defaultAIName: 'レースボット',
       camelColors: ['レッド', 'ネイビー', 'オリーブ', 'ブラック', 'シルバー', 'オレンジ', 'ティール', 'イエロー'],
       colorTitle: '車の色を変更',
@@ -3428,6 +3464,22 @@
   };
   Object.keys(SW_I18N).forEach(code => { if (I18N[code]) Object.assign(I18N[code], SW_I18N[code]); });
 
+  // 로켓 엔진 / 광고판 문구
+  const ROCKET_I18N = {
+    ko: { legRocket: '로켓 엔진', evRocketTitle: '로켓 엔진!', rocketPhrase: (n) => `${n} 님이 로켓 엔진을 달고 날아서 이동합니다.` },
+    en: { legRocket: 'Rocket Engine', evRocketTitle: 'Rocket Engine!', rocketPhrase: (n) => `${n} straps on a rocket engine and flies ahead.` },
+    es: { legRocket: 'Motor cohete', evRocketTitle: '¡Motor cohete!', rocketPhrase: (n) => `${n} se pone un motor cohete y sale volando.` },
+    pt: { legRocket: 'Motor foguete', evRocketTitle: 'Motor foguete!', rocketPhrase: (n) => `${n} coloca um motor foguete e sai voando.` },
+    ja: { legRocket: 'ロケットエンジン', evRocketTitle: 'ロケットエンジン！', rocketPhrase: (n) => `${n}さんがロケットエンジンをつけて飛んでいきます。` }
+  };
+  Object.keys(ROCKET_I18N).forEach(code => {
+    if (!I18N[code]) return;
+    const pack = ROCKET_I18N[code];
+    I18N[code].legRocket = pack.legRocket;
+    I18N[code].evRocketTitle = pack.evRocketTitle;
+    if (I18N[code].evPhrase) I18N[code].evPhrase.rocket = pack.rocketPhrase;
+  });
+
   var tempLang = 'en';
 
   function t(langCode) {
@@ -3476,6 +3528,7 @@
     setTxt('pickLblSpin', L.legSpin);
     setTxt('pickLblSafety', L.legSafety);
     setTxt('pickLblBreakdown', L.legBreakdown);
+    setTxt('pickLblRocket', L.legRocket);
     setTxt('lblCircuit', L.lblCircuit);
     setTxt('lblLaps', L.lblLaps);
     setTxt('lblCellsPerLap', L.lblCellsPerLap);
@@ -3888,7 +3941,7 @@
     { id: 'yellow', body: '#f5c400', dark: '#6e5800' }
   ]
 
-  const EVENT_CYCLE_ICONS = ['🔧', '🌧️', '🌀', '🚨', '💥'];
+  const EVENT_CYCLE_ICONS = ['🔧', '🌧️', '🌀', '🚨', '💥', '🚀'];
   const ROLL_DICE_ICON = '🎲';
   let eventCycleTimer = null;
   let eventCycleIdx = 0;
@@ -3920,10 +3973,11 @@
     rain: 'evCountRain',
     spin: 'evCountSpin',
     safety: 'evCountSafety',
-    breakdown: 'evCountBreakdown'
+    breakdown: 'evCountBreakdown',
+    rocket: 'evCountRocket'
   };
 
-  let prevEventCounts = { pit: 1, rain: 1, spin: 1, safety: 1, breakdown: 1 };
+  let prevEventCounts = { pit: 1, rain: 1, spin: 1, safety: 1, breakdown: 1, rocket: 1 };
 
   // 전체 최대(maxAllowed)까지 이벤트별 상한(무료/유료)을 지키며 랜덤 분배
   function buildRandomEventsUpToMax(maxAllowed, size) {
@@ -3951,7 +4005,8 @@
       rain: 1,
       spin: 1,
       safety: 1,
-      breakdown: 1
+      breakdown: 1,
+      rocket: 1
     }, size, null);
     syncAllEventSelects(size, resetCounts);
     updateEventCountText(tempLang);
@@ -4800,7 +4855,7 @@
   }
 
   // 이벤트 종류: 피트스톱, 눈/비, 스핀, 세이프티카, 차량 고장
-  const EVENT_KEYS = ['pit', 'rain', 'spin', 'safety', 'breakdown'];
+  const EVENT_KEYS = ['pit', 'rain', 'spin', 'safety', 'breakdown', 'rocket'];
 
   // 유료 버전 = 광고 제거 구매와 같은 키 사용
   // ★ 테스트용: true = 항상 유료 버전으로 동작 / 출시 전 반드시 false로 되돌릴 것
@@ -4811,13 +4866,17 @@
 
   // 유료 버전 기준 이벤트별 최대 개수 (x = 보드 한 변)
   function getEventPaidCap(type, size) {
-    return EVENT_KEYS.includes(type) ? getMaxEventsForBoardSize(size) : 0;
+    if (!EVENT_KEYS.includes(type)) return 0;
+    const max = getMaxEventsForBoardSize(size);
+    return type === 'rocket' ? Math.min(5, max) : max;
   }
 
   // 현재 사용자(무료/유료)가 실제로 선택할 수 있는 이벤트별 최대 개수
   function getEventCapForBoard(type, size) {
-    // 지금은 무료/유료 차이 없음 (필요 시 isProUser()로 제한 가능)
-    return EVENT_KEYS.includes(type) ? getMaxEventsForBoardSize(size) : 0;
+    // 지금은 무료/유료 차이 없음 (필요 시 isProUser()로 제한 가능). 로켓 엔진은 최대 5개
+    if (!EVENT_KEYS.includes(type)) return 0;
+    const max = getMaxEventsForBoardSize(size);
+    return type === 'rocket' ? Math.min(5, max) : max;
   }
 
   function clampEventCountsToCaps(counts, size) {
@@ -5846,7 +5905,7 @@
 
   let config = {
     lang: initialLang, playerMode: '2', boardSize: 14, circuit: 0, laps: 3,
-    eventCounts: { pit: 1, rain: 1, spin: 1, safety: 1, breakdown: 1 },
+    eventCounts: { pit: 1, rain: 1, spin: 1, safety: 1, breakdown: 1, rocket: 1 },
     eventCount: 5,
     mathMode: 'add',
     gugudanDans: [],
@@ -5971,7 +6030,7 @@
     document.getElementById('lapsSelect').value = String(config.laps || 3);
     document.getElementById('boardSizeSelect').value = config.boardSize;
 
-    const baseCounts = config.eventCounts || { pit: 1, rain: 1, spin: 1, safety: 1, breakdown: 1 };
+    const baseCounts = config.eventCounts || { pit: 1, rain: 1, spin: 1, safety: 1, breakdown: 1, rocket: 1 };
     syncAllEventSelects(config.boardSize, reduceEventCountsToMax(baseCounts, config.boardSize, null));
     onBoardSizeChange(tempLang);
     document.getElementById('mathModeSelect').value = config.mathMode;
@@ -6991,7 +7050,7 @@
     hangulCircuit('j', 'ㅈ', [[0.12,0.08],[0.88,0.08],[0.88,0.28],[0.63,0.28],[0.92,0.9],[0.68,0.9],[0.5,0.54],[0.32,0.9],[0.08,0.9],[0.37,0.28],[0.12,0.28]], 3),
     hangulCircuit('a', 'ㅏ', [[0.2,0.08],[0.46,0.08],[0.46,0.38],[0.86,0.38],[0.86,0.62],[0.46,0.62],[0.46,0.92],[0.2,0.92]], 7),
     hangulCircuit('ya', 'ㅑ', [[0.2,0.08],[0.46,0.08],[0.46,0.22],[0.86,0.22],[0.86,0.42],[0.46,0.42],[0.46,0.58],[0.86,0.58],[0.86,0.78],[0.46,0.78],[0.46,0.92],[0.2,0.92]], 11),
-    hangulCircuit('o', 'ㅗ', [[0.38,0.14],[0.62,0.14],[0.62,0.6],[0.9,0.6],[0.9,0.86],[0.1,0.86],[0.1,0.6],[0.38,0.6]], 4)
+    hangulCircuit('t', 'ㅌ', [[0.12,0.08],[0.88,0.08],[0.88,0.26],[0.34,0.26],[0.34,0.41],[0.88,0.41],[0.88,0.59],[0.34,0.59],[0.34,0.74],[0.88,0.74],[0.88,0.92],[0.12,0.92]], 10)
   ];
   const TRACK_HW = 0.036;          // 트랙 반폭 (평면 좌표)
   const TRACK_TILT = 40 * Math.PI / 180; // 기울기 (입체 효과)
@@ -7385,7 +7444,7 @@
     eventsMap = {};
     const lapCells = getLapCells();
     const maxAllowed = getMaxEventsForBoardSize(lapCells);
-    const counts = reduceEventCountsToMax(config.eventCounts || { pit: 1, rain: 1, spin: 1, safety: 1, breakdown: 1 }, lapCells, null);
+    const counts = reduceEventCountsToMax(config.eventCounts || { pit: 1, rain: 1, spin: 1, safety: 1, breakdown: 1, rocket: 1 }, lapCells, null);
 
     const pool = [];
     EVENT_KEYS.forEach(type => {
@@ -7483,7 +7542,7 @@
     const dims = syncSquareBoardSize();
     const lapCells = getLapCells();
     trackGeom = computeTrackGeometry(dims.W, dims.H, parseInt(config.circuit, 10) || 0, lapCells);
-    const iconMap = { pit: '🔧', rain: '🌧️', spin: '🌀', safety: '🚨', breakdown: '💥' };
+    const iconMap = { pit: '🔧', rain: '🌧️', spin: '🌀', safety: '🚨', breakdown: '💥', rocket: '🚀' };
 
     let html = drawTrackSVG(trackGeom, {});
     trackGeom.cells.forEach((c, i) => {
@@ -7494,7 +7553,8 @@
       if (num === 1) {
         inner += `<div class="cell-event-icon">🏁</div>`;
       } else if (eventsMap[num]) {
-        inner += `<div class="cell-event-icon">${iconMap[eventsMap[num].type] || ''}</div>`;
+        const hideRocket = eventsMap[num].type === 'rocket' && [...suppressedRocketCells].some(x => cellOfPos(x) === num);
+        inner += `<div class="cell-event-icon">${hideRocket ? '' : (iconMap[eventsMap[num].type] || '')}</div>`;
       }
       inner += `<div class="tokens-wrap" id="tokens-${num}"></div>`;
       html += `<div class="track-cell${num === 1 ? ' start' : ''}" id="cell-${num}" style="left:${c.x.toFixed(1)}px; top:${c.y.toFixed(1)}px; width:${cw.toFixed(1)}px; height:${(cw * 0.82).toFixed(1)}px; z-index:${10 + Math.round(c.y)}; --ev-font:${Math.round(cw * 0.74)}px;">${inner}</div>`;
@@ -8623,8 +8683,10 @@
 
     const grid = document.getElementById('boardGrid');
     const gridWidth = grid ? (grid.clientWidth || 320) : 320;
-    const tokenSize = Math.round((gridWidth / config.boardSize) * 0.92);
-    const rocketFontPx = Math.max(24, Math.round((gridWidth / config.boardSize) * 0.85));
+    const launchCellGeom = trackGeom && trackGeom.cells[cellOfPos(launchCellNum) - 1];
+    const cellCw = (launchCellGeom && launchCellGeom.cw) ? launchCellGeom.cw : (gridWidth / 12);
+    const tokenSize = Math.round(cellCw * 1.5);
+    const rocketFontPx = Math.max(26, Math.round(cellCw * 1.5));
 
     const startPt = getCellCenterViewportCoords(launchCellNum);
     const endPt = getCellCenterViewportCoords(targetPos);
@@ -8966,6 +9028,16 @@
       const phrase = getEventPhrase('breakdown', p.name);
       announce(phrase, true, false);
       showBigPopup('💥', L.evBreakdownTitle, L.evBreakdownBadge, phrase, 2500, () => nextTurn());
+    } else if (ev.type === 'rocket') {
+      // 로켓 엔진: 3~5칸 앞으로 날아서 이동
+      const steps = Math.min(randInt(3, 5), Math.max(0, goal - p.pos));
+      const phrase = getEventPhrase('rocket', p.name);
+      sfxGood();
+      announce(phrase, true, false);
+      showBigPopup('🚀', L.evRocketTitle, formatSignedDeltaLabel(steps), phrase, 2500, () => {
+        if (steps <= 0) { nextTurn(); return; }
+        executeMovement(steps, true, 'boost', chainDepth, originCell);
+      });
     } else {
       nextTurn();
     }
@@ -9283,7 +9355,8 @@
       return;
     }
 
-    for (let i = 1; i <= total; i++) {
+    // 모든 차가 '쉼' 상태여도 멈추지 않도록 최대 두 바퀴 확인 (첫 바퀴에서 쉼 해제)
+    for (let i = 1; i <= total * 2; i++) {
       const candidateIdx = (currentTurnIdx + i) % total;
       const cand = players[candidateIdx];
       if (!cand || cand.rank) continue;
