@@ -3180,7 +3180,7 @@
       lblCellsPerLap: '한 랩 칸 수',
       lapUnit: (n) => `${n}랩`,
       cellUnit: (n) => `${n}칸`,
-      circuitNames: ['몬자형 (이탈리아)', '실버스톤형 (영국)', '모나코형 (모나코)', '스파형 (벨기에)', '인터라고스형 (브라질)', '슈필베르크형 (오스트리아)', '사키르형 (바레인)', '멜버른형 (호주)', '몬트리올형 (캐나다)'],
+      circuitNames: ['ㄱ서킷', 'ㄴ서킷', 'ㄷ서킷', 'ㄹ서킷', 'ㅅ서킷', 'ㅈ서킷', 'ㅏ서킷', 'ㅑ서킷', 'ㅗ서킷'],
       defaultAIName: '레이스봇',
       camelColors: ['레드', '네이비', '올리브', '블랙', '실버', '오렌지', '틸', '옐로'],
       colorTitle: '자동차 색상 변경',
@@ -3219,7 +3219,7 @@
       lblCellsPerLap: 'Spaces per lap',
       lapUnit: (n) => `${n} lap${n > 1 ? 's' : ''}`,
       cellUnit: (n) => `${n} spaces`,
-      circuitNames: ['Monza type (Italy)', 'Silverstone type (UK)', 'Monaco type (Monaco)', 'Spa type (Belgium)', 'Interlagos type (Brazil)', 'Spielberg type (Austria)', 'Sakhir type (Bahrain)', 'Melbourne type (Australia)', 'Montreal type (Canada)'],
+      circuitNames: ['ㄱ Circuit', 'ㄴ Circuit', 'ㄷ Circuit', 'ㄹ Circuit', 'ㅅ Circuit', 'ㅈ Circuit', 'ㅏ Circuit', 'ㅑ Circuit', 'ㅗ Circuit'],
       defaultAIName: 'RaceBot',
       camelColors: ['Red', 'Navy', 'Olive', 'Black', 'Silver', 'Orange', 'Teal', 'Yellow'],
       colorTitle: 'Change car color',
@@ -3258,7 +3258,7 @@
       lblCellsPerLap: 'Casillas por vuelta',
       lapUnit: (n) => `${n} vuelta${n > 1 ? 's' : ''}`,
       cellUnit: (n) => `${n} casillas`,
-      circuitNames: ['Tipo Monza (Italia)', 'Tipo Silverstone (Reino Unido)', 'Tipo Mónaco (Mónaco)', 'Tipo Spa (Bélgica)', 'Tipo Interlagos (Brasil)', 'Tipo Spielberg (Austria)', 'Tipo Sakhir (Baréin)', 'Tipo Melbourne (Australia)', 'Tipo Montreal (Canadá)'],
+      circuitNames: ['Circuito ㄱ', 'Circuito ㄴ', 'Circuito ㄷ', 'Circuito ㄹ', 'Circuito ㅅ', 'Circuito ㅈ', 'Circuito ㅏ', 'Circuito ㅑ', 'Circuito ㅗ'],
       defaultAIName: 'BotRacer',
       camelColors: ['Rojo', 'Azul marino', 'Oliva', 'Negro', 'Plata', 'Naranja', 'Turquesa', 'Amarillo'],
       colorTitle: 'Cambiar color del coche',
@@ -3297,7 +3297,7 @@
       lblCellsPerLap: 'Casas por volta',
       lapUnit: (n) => `${n} volta${n > 1 ? 's' : ''}`,
       cellUnit: (n) => `${n} casas`,
-      circuitNames: ['Tipo Monza (Itália)', 'Tipo Silverstone (Reino Unido)', 'Tipo Mônaco (Mônaco)', 'Tipo Spa (Bélgica)', 'Tipo Interlagos (Brasil)', 'Tipo Spielberg (Áustria)', 'Tipo Sakhir (Bahrein)', 'Tipo Melbourne (Austrália)', 'Tipo Montreal (Canadá)'],
+      circuitNames: ['Circuito ㄱ', 'Circuito ㄴ', 'Circuito ㄷ', 'Circuito ㄹ', 'Circuito ㅅ', 'Circuito ㅈ', 'Circuito ㅏ', 'Circuito ㅑ', 'Circuito ㅗ'],
       defaultAIName: 'BotPiloto',
       camelColors: ['Vermelho', 'Azul-marinho', 'Oliva', 'Preto', 'Prata', 'Laranja', 'Azul-Verde', 'Amarelo'],
       colorTitle: 'Mudar cor do carro',
@@ -3336,7 +3336,7 @@
       lblCellsPerLap: '1周のマス数',
       lapUnit: (n) => `${n}周`,
       cellUnit: (n) => `${n}マス`,
-      circuitNames: ['モンツァ型（イタリア）', 'シルバーストン型（イギリス）', 'モナコ型（モナコ）', 'スパ型（ベルギー）', 'インテルラゴス型（ブラジル）', 'シュピールベルク型（オーストリア）', 'サクヒール型（バーレーン）', 'メルボルン型（オーストラリア）', 'モントリオール型（カナダ）'],
+      circuitNames: ['ㄱサーキット', 'ㄴサーキット', 'ㄷサーキット', 'ㄹサーキット', 'ㅅサーキット', 'ㅈサーキット', 'ㅏサーキット', 'ㅑサーキット', 'ㅗサーキット'],
       defaultAIName: 'レースボット',
       camelColors: ['レッド', 'ネイビー', 'オリーブ', 'ブラック', 'シルバー', 'オレンジ', 'ティール', 'イエロー'],
       colorTitle: '車の色を変更',
@@ -6958,16 +6958,40 @@
   // 서킷 트랙 (여러 바퀴) — 칸 번호/진행 거리, 9개 서킷, 입체(원근) 그리기
   // pos = 누적 진행 칸(1 ~ goal), 화면 칸 = ((pos-1) % 한 랩 칸 수) + 1
   // =====================================================================
+  // 한글 자음·모음 모양 서킷: 굵은 글자의 바깥 외곽선을 따라 한 바퀴
+  // corners = 외곽선 꼭짓점(시계 방향), start = 출발/결승 직선이 될 변의 번호
+  function hangulCircuit(key, label, corners, start) {
+    const R = 0.065;   // 모서리 둥글리기
+    const STEP = 0.07; // 직선 구간 보조점 간격
+    const n = corners.length;
+    const pts = [];
+    let s0 = 0;
+    for (let e = 0; e < n; e++) {
+      const i = (start + e) % n;
+      const a = corners[i], b = corners[(i + 1) % n];
+      const dx = b[0] - a[0], dy = b[1] - a[1];
+      const len = Math.hypot(dx, dy);
+      const ux = dx / len, uy = dy / len;
+      const r = Math.min(R, len * 0.3);
+      const segs = Math.max(1, Math.round((len - 2 * r) / STEP));
+      for (let k = 0; k <= segs; k++) {
+        const d = r + (len - 2 * r) * k / segs;
+        pts.push([a[0] + ux * d, a[1] + uy * d]);
+      }
+      if (e === 0) s0 = len / 2 - r; // 출발 직선의 가운데
+    }
+    return { key, label, pts, s0 };
+  }
   const CIRCUITS = [
-    { key: 'monza',       pts: [[0.25,0.86],[0.70,0.86],[0.80,0.83],[0.86,0.86],[0.92,0.78],[0.93,0.55],[0.88,0.34],[0.79,0.20],[0.64,0.12],[0.54,0.18],[0.49,0.30],[0.39,0.28],[0.25,0.15],[0.12,0.20],[0.08,0.45],[0.10,0.70],[0.16,0.83]] },
-    { key: 'silverstone', pts: [[0.20,0.86],[0.60,0.88],[0.80,0.80],[0.85,0.66],[0.72,0.56],[0.80,0.41],[0.92,0.30],[0.85,0.15],[0.65,0.12],[0.55,0.25],[0.40,0.21],[0.25,0.10],[0.10,0.22],[0.18,0.40],[0.10,0.58],[0.08,0.76]] },
-    { key: 'monaco',      pts: [[0.25,0.88],[0.65,0.88],[0.80,0.78],[0.78,0.62],[0.90,0.50],[0.88,0.30],[0.75,0.25],[0.70,0.12],[0.55,0.10],[0.50,0.25],[0.38,0.30],[0.30,0.15],[0.15,0.18],[0.12,0.38],[0.25,0.50],[0.15,0.65],[0.12,0.80]] },
-    { key: 'spa',         pts: [[0.30,0.82],[0.55,0.86],[0.63,0.79],[0.58,0.68],[0.75,0.55],[0.92,0.30],[0.85,0.14],[0.70,0.20],[0.60,0.35],[0.45,0.30],[0.30,0.15],[0.12,0.20],[0.10,0.40],[0.20,0.55],[0.12,0.70],[0.18,0.82]] },
-    { key: 'interlagos',  pts: [[0.30,0.86],[0.70,0.83],[0.88,0.70],[0.85,0.50],[0.70,0.45],[0.60,0.55],[0.45,0.50],[0.55,0.32],[0.75,0.25],[0.85,0.12],[0.60,0.10],[0.30,0.15],[0.12,0.30],[0.10,0.60],[0.15,0.78]] },
-    { key: 'spielberg',   pts: [[0.20,0.86],[0.75,0.86],[0.90,0.75],[0.80,0.60],[0.60,0.50],[0.85,0.25],[0.80,0.10],[0.60,0.12],[0.35,0.35],[0.15,0.55],[0.10,0.75]] },
-    { key: 'sakhir',      pts: [[0.25,0.88],[0.70,0.88],[0.85,0.80],[0.80,0.65],[0.60,0.62],[0.55,0.48],[0.80,0.42],[0.90,0.25],[0.75,0.12],[0.50,0.15],[0.40,0.30],[0.25,0.22],[0.10,0.35],[0.15,0.55],[0.08,0.75]] },
-    { key: 'melbourne',   pts: [[0.25,0.86],[0.60,0.88],[0.85,0.78],[0.92,0.55],[0.80,0.40],[0.85,0.20],[0.65,0.10],[0.40,0.12],[0.30,0.25],[0.15,0.20],[0.08,0.40],[0.15,0.60],[0.10,0.78]] },
-    { key: 'montreal',    pts: [[0.15,0.83],[0.70,0.86],[0.92,0.78],[0.88,0.62],[0.70,0.58],[0.60,0.45],[0.75,0.32],[0.70,0.18],[0.45,0.12],[0.20,0.15],[0.08,0.30],[0.12,0.50],[0.06,0.68]] }
+    hangulCircuit('g', 'ㄱ', [[0.12,0.12],[0.88,0.12],[0.88,0.9],[0.64,0.9],[0.64,0.38],[0.12,0.38]], 4),
+    hangulCircuit('n', 'ㄴ', [[0.12,0.1],[0.36,0.1],[0.36,0.64],[0.88,0.64],[0.88,0.9],[0.12,0.9]], 4),
+    hangulCircuit('d', 'ㄷ', [[0.12,0.1],[0.88,0.1],[0.88,0.32],[0.36,0.32],[0.36,0.68],[0.88,0.68],[0.88,0.9],[0.12,0.9]], 6),
+    hangulCircuit('r', 'ㄹ', [[0.12,0.08],[0.88,0.08],[0.88,0.58],[0.29,0.58],[0.29,0.76],[0.88,0.76],[0.88,0.92],[0.12,0.92],[0.12,0.42],[0.71,0.42],[0.71,0.24],[0.12,0.24]], 6),
+    hangulCircuit('s', 'ㅅ', [[0.4,0.08],[0.6,0.08],[0.92,0.9],[0.68,0.9],[0.5,0.48],[0.32,0.9],[0.08,0.9]], 1),
+    hangulCircuit('j', 'ㅈ', [[0.12,0.08],[0.88,0.08],[0.88,0.28],[0.63,0.28],[0.92,0.9],[0.68,0.9],[0.5,0.54],[0.32,0.9],[0.08,0.9],[0.37,0.28],[0.12,0.28]], 3),
+    hangulCircuit('a', 'ㅏ', [[0.2,0.08],[0.46,0.08],[0.46,0.38],[0.86,0.38],[0.86,0.62],[0.46,0.62],[0.46,0.92],[0.2,0.92]], 7),
+    hangulCircuit('ya', 'ㅑ', [[0.2,0.08],[0.46,0.08],[0.46,0.22],[0.86,0.22],[0.86,0.42],[0.46,0.42],[0.46,0.58],[0.86,0.58],[0.86,0.78],[0.46,0.78],[0.46,0.92],[0.2,0.92]], 11),
+    hangulCircuit('o', 'ㅗ', [[0.38,0.14],[0.62,0.14],[0.62,0.6],[0.9,0.6],[0.9,0.86],[0.1,0.86],[0.1,0.6],[0.38,0.6]], 4)
   ];
   const TRACK_HW = 0.036;          // 트랙 반폭 (평면 좌표)
   const TRACK_TILT = 40 * Math.PI / 180; // 기울기 (입체 효과)
@@ -7010,7 +7034,7 @@
   // W×H 영역에 맞춘 원근 트랙 정보 (lapCells가 있으면 칸 위치까지 계산)
   function computeTrackGeometry(W, H, circuitIdx, lapCells) {
     const circ = CIRCUITS[circuitIdx] || CIRCUITS[0];
-    const flat = sampleClosedCatmull(circ.pts, 36).map(p => ({ x: p[0] - 0.5, y: p[1] - 0.5 }));
+    const flat = sampleClosedCatmull(circ.pts, Math.max(4, Math.round(1400 / circ.pts.length))).map(p => ({ x: p[0] - 0.5, y: p[1] - 0.5 }));
     const n = flat.length;
     const cum = [0];
     for (let i = 1; i <= n; i++) {
@@ -7038,10 +7062,10 @@
     const raw = (x, y) => { const d = TRACK_CAM_D - y * sinT; return { x: x / d, y: (y * cosT) / d, k: 1 / d }; };
     // 잔디 판: 트랙을 감싸는 최소 직사각형 (관중석·피트 여유 포함)
     const plate = {
-      x0: Math.max(-TRACK_PLATE, Math.min(...flat.map(p => p.x)) - 0.1),
-      x1: Math.min(TRACK_PLATE, Math.max(...flat.map(p => p.x)) + 0.1),
+      x0: Math.max(-TRACK_PLATE, Math.min(...flat.map(p => p.x)) - 0.19),
+      x1: Math.min(TRACK_PLATE, Math.max(...flat.map(p => p.x)) + 0.19),
       y0: Math.max(-TRACK_PLATE, Math.min(...flat.map(p => p.y)) - 0.19),
-      y1: Math.min(TRACK_PLATE, Math.max(...flat.map(p => p.y)) + 0.17)
+      y1: Math.min(TRACK_PLATE, Math.max(...flat.map(p => p.y)) + 0.2)
     };
     const corners = [raw(plate.x0, plate.y0), raw(plate.x1, plate.y0), raw(plate.x1, plate.y1), raw(plate.x0, plate.y1)];
     const minX = Math.min(...corners.map(c => c.x)), maxX = Math.max(...corners.map(c => c.x));
@@ -7054,19 +7078,23 @@
     const kMid = raw(0, 0).k;
     const P = (x, y) => { const r = raw(x, y); return { x: ox + r.x * k, y: oy + r.y * k, sc: r.k / kMid }; };
 
-    const cx = flat.reduce((a, p) => a + p.x, 0) / n;
-    const cy = flat.reduce((a, p) => a + p.y, 0) / n;
+    // 법선 방향(+)이 트랙 안쪽(글자 내부)이면 1, 바깥이면 -1
+    const insideLoop = (x, y) => {
+      let inside = false;
+      for (let i = 0, j = n - 1; i < n; j = i++) {
+        const a = flat[i], b = flat[j];
+        if (((a.y > y) !== (b.y > y)) && (x < (b.x - a.x) * (y - a.y) / (b.y - a.y) + a.x)) inside = !inside;
+      }
+      return inside;
+    };
     const inSignAt = (s) => {
       const c = at(s);
-      const nx = -c.ty, ny = c.tx;
-      const d1 = Math.hypot(c.x + nx * 0.08 - cx, c.y + ny * 0.08 - cy);
-      const d2 = Math.hypot(c.x - nx * 0.08 - cx, c.y - ny * 0.08 - cy);
-      return d1 < d2 ? 1 : -1;
+      return insideLoop(c.x - c.ty * 0.05, c.y + c.tx * 0.05) ? 1 : -1;
     };
     // s 위치에서 트랙 법선 방향으로 d만큼 떨어진 점 (화면 좌표)
     const off = (s, d) => { const c = at(s); return P(c.x - c.ty * d, c.y + c.tx * d); };
 
-    const s0 = total * 0.04;
+    const s0 = (circ.s0 !== undefined) ? circ.s0 : total * 0.04;
     const cells = [];
     if (lapCells) {
       const sp = total / lapCells;
@@ -7144,8 +7172,8 @@
     });
 
     // 피트레인 + 차고 (출발 직선 안쪽)
-    const inS = g.inSignAt(s0);
-    const pitA = s0 - total * 0.1, pitB = s0 + total * 0.1;
+    const inS = -g.inSignAt(s0); // 피트는 바깥쪽 빈 공간에
+    const pitA = s0 - total * 0.065, pitB = s0 + total * 0.065;
     const lane = [];
     for (let i = 0; i <= 30; i++) {
       const u = i / 30;
@@ -7156,8 +7184,8 @@
     svg += `<polyline points="${svgPts(lane)}" fill="none" stroke="#f3f4f6" stroke-width="0.8" stroke-dasharray="3 3" opacity="0.7"/>`;
     const garN = 6;
     for (let i = 0; i < garN; i++) {
-      const sa = s0 - total * 0.055 + (total * 0.11) * i / garN;
-      const sb = sa + total * 0.11 / garN * 0.86;
+      const sa = s0 - total * 0.04 + (total * 0.08) * i / garN;
+      const sb = sa + total * 0.08 / garN * 0.86;
       const box = band(sa, sb, inS * hw * 2.95, inS * hw * 3.9, 3);
       const roof = box.map(p => ({ x: p.x, y: p.y - 3 }));
       svg += `<polygon points="${svgPts(box)}" fill="#0f172a"/>`;
@@ -7186,13 +7214,19 @@
       svg += `<polygon points="${svgPts(wall.concat(wallUp))}" fill="#16264a" opacity="0.9"/>`;
       svg += `<polyline points="${svgPts(wallUp)}" fill="none" stroke="#e10600" stroke-width="1.4"/>`;
     };
-    stand(s0 + total * 0.01, total * 0.055, -inS, 1);
-    let farI = 0;
-    for (let i = 0; i < n; i++) if (flat[i].y < flat[farI].y) farI = i;
-    let sFar = 0;
-    { let acc = 0; for (let i = 1; i <= farI; i++) acc += Math.hypot(flat[i].x - flat[i - 1].x, flat[i].y - flat[i - 1].y); sFar = acc; }
-    stand(sFar, total * 0.045, -g.inSignAt(sFar), 3);
-
+    const cumAt = [0];
+    for (let i = 1; i < n; i++) cumAt.push(cumAt[i - 1] + Math.hypot(flat[i].x - flat[i - 1].x, flat[i].y - flat[i - 1].y));
+    const extremeIdx = (f) => { let best = 0; for (let i = 1; i < n; i++) if (f(flat[i]) > f(flat[best])) best = i; return best; };
+    const cand = [extremeIdx(p => -p.y), extremeIdx(p => p.x), extremeIdx(p => -p.x), extremeIdx(p => p.y)].map(i => cumAt[i]);
+    const arcDist = (a, b) => { const d = Math.abs(((a - b) % total + total) % total); return Math.min(d, total - d); };
+    const spots = [];
+    cand.forEach(sc => {
+      if (spots.length >= 2) return;
+      if (arcDist(sc, s0) < total * 0.15) return;
+      if (spots.some(o => arcDist(o, sc) < total * 0.2)) return;
+      spots.push(sc);
+    });
+    spots.forEach((sc, i) => stand(sc, total * 0.045, -g.inSignAt(sc), 1 + i * 2));
     // 출발/결승선 (체커)
     const sLine = s0 - g.spacing * 0.5;
     const a1 = off(sLine, hw), a2 = off(sLine, -hw);
