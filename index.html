@@ -3218,7 +3218,7 @@
       cellUnit: (n) => `${n}칸`,
       circuitNames: ['ㄱ서킷', 'ㄴ서킷', 'ㄷ서킷', 'ㄹ서킷', 'ㅅ서킷', 'ㅈ서킷', 'ㅏ서킷', 'ㅑ서킷', 'ㅌ서킷'],
       defaultAIName: '레이스봇',
-      camelColors: ['레드', '네이비', '올리브', '블랙', '실버', '오렌지', '틸', '옐로'],
+      camelColors: ['실버', '오렌지', '옐로', '레드', '화이트', '핑크'],
       colorTitle: '자동차 색상 변경',
       soloPos: (prog, turns) => `${prog} · ${turns}턴`,
       soloGoalMsg: (name, turns) => `축하합니다! ${name} 님이 ${turns}턴 만에 결승선을 통과했습니다!`,
@@ -3257,7 +3257,7 @@
       cellUnit: (n) => `${n} spaces`,
       circuitNames: ['ㄱ Circuit', 'ㄴ Circuit', 'ㄷ Circuit', 'ㄹ Circuit', 'ㅅ Circuit', 'ㅈ Circuit', 'ㅏ Circuit', 'ㅑ Circuit', 'ㅌ Circuit'],
       defaultAIName: 'RaceBot',
-      camelColors: ['Red', 'Navy', 'Olive', 'Black', 'Silver', 'Orange', 'Teal', 'Yellow'],
+      camelColors: ['Silver', 'Orange', 'Yellow', 'Red', 'White', 'Pink'],
       colorTitle: 'Change car color',
       soloPos: (prog, turns) => `${prog} · ${turns}T`,
       soloGoalMsg: (name, turns) => `Congratulations! ${name} crossed the finish line in ${turns} turns!`,
@@ -3296,7 +3296,7 @@
       cellUnit: (n) => `${n} casillas`,
       circuitNames: ['Circuito ㄱ', 'Circuito ㄴ', 'Circuito ㄷ', 'Circuito ㄹ', 'Circuito ㅅ', 'Circuito ㅈ', 'Circuito ㅏ', 'Circuito ㅑ', 'Circuito ㅌ'],
       defaultAIName: 'BotRacer',
-      camelColors: ['Rojo', 'Azul marino', 'Oliva', 'Negro', 'Plata', 'Naranja', 'Turquesa', 'Amarillo'],
+      camelColors: ['Plata', 'Naranja', 'Amarillo', 'Rojo', 'Blanco', 'Rosa'],
       colorTitle: 'Cambiar color del coche',
       soloPos: (prog, turns) => `${prog} · ${turns}T`,
       soloGoalMsg: (name, turns) => `¡Felicidades! ¡${name} cruzó la meta en ${turns} turnos!`,
@@ -3335,7 +3335,7 @@
       cellUnit: (n) => `${n} casas`,
       circuitNames: ['Circuito ㄱ', 'Circuito ㄴ', 'Circuito ㄷ', 'Circuito ㄹ', 'Circuito ㅅ', 'Circuito ㅈ', 'Circuito ㅏ', 'Circuito ㅑ', 'Circuito ㅌ'],
       defaultAIName: 'BotPiloto',
-      camelColors: ['Vermelho', 'Azul-marinho', 'Oliva', 'Preto', 'Prata', 'Laranja', 'Azul-Verde', 'Amarelo'],
+      camelColors: ['Prata', 'Laranja', 'Amarelo', 'Vermelho', 'Branco', 'Rosa'],
       colorTitle: 'Mudar cor do carro',
       soloPos: (prog, turns) => `${prog} · ${turns}T`,
       soloGoalMsg: (name, turns) => `Parabéns! ${name} cruzou a linha de chegada em ${turns} turnos!`,
@@ -3374,7 +3374,7 @@
       cellUnit: (n) => `${n}マス`,
       circuitNames: ['ㄱサーキット', 'ㄴサーキット', 'ㄷサーキット', 'ㄹサーキット', 'ㅅサーキット', 'ㅈサーキット', 'ㅏサーキット', 'ㅑサーキット', 'ㅌサーキット'],
       defaultAIName: 'レースボット',
-      camelColors: ['レッド', 'ネイビー', 'オリーブ', 'ブラック', 'シルバー', 'オレンジ', 'ティール', 'イエロー'],
+      camelColors: ['シルバー', 'オレンジ', 'イエロー', 'レッド', 'ホワイト', 'ピンク'],
       colorTitle: '車の色を変更',
       soloPos: (prog, turns) => `${prog} · ${turns}手`,
       soloGoalMsg: (name, turns) => `おめでとうございます！${name} さんが ${turns} 手でゴールしました！`,
@@ -3931,14 +3931,12 @@
   }
 
   const CAMEL_PALETTE = [
-    { id: 'red',    body: '#e10600', dark: '#6e0300' },
-    { id: 'navy',   body: '#2347a8', dark: '#0b1a45' },
-    { id: 'olive',  body: '#6b8e23', dark: '#2f4010' },
-    { id: 'black',  body: '#2a2d34', dark: '#000000' },
     { id: 'silver', body: '#c7ccd4', dark: '#4b5260' },
     { id: 'orange', body: '#ff7a00', dark: '#7a3a00' },
-    { id: 'teal',   body: '#00a19b', dark: '#004d4a' },
-    { id: 'yellow', body: '#f5c400', dark: '#6e5800' }
+    { id: 'yellow', body: '#f5c400', dark: '#6e5800' },
+    { id: 'red',    body: '#e10600', dark: '#6e0300' },
+    { id: 'white',  body: '#ffffff', dark: '#5b6270' },
+    { id: 'pink',   body: '#ff4fa3', dark: '#8a0f4f' }
   ]
 
   const EVENT_CYCLE_ICONS = ['🔧', '🌧️', '🌀', '🚨', '💥', '🚀'];
@@ -5141,7 +5139,7 @@
       { cell: 2, color: 0, h: 7,  dur: 2.6, delay: 0.3 },
       { cell: 1, color: 1, h: 9,  dur: 3.1, delay: 1.2 },
       { cell: 0, color: 2, h: 11, dur: 2.2, delay: 0.7 },
-      { cell: 15, color: 7, h: 8, dur: 2.9, delay: 1.8 }
+      { cell: 15, color: 5, h: 8, dur: 2.9, delay: 1.8 }
     ];
     let carSvg = '';
     cars.forEach(c => {
