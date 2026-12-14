@@ -1850,7 +1850,7 @@
     }
     @media (max-width: 360px) { .sw-label { font-size: 18px; } .sw-digit { width: 18px; height: 31px; } }
 
-    /* ===== 광고판: LED 전광판, 글씨가 왼쪽에서 오른쪽으로 흘러가며 사라짐 ===== */
+    /* ===== 광고판: LED 전광판, 글씨가 오른쪽에서 나와 왼쪽으로 흘러가며 사라짐 ===== */
     .ad-board {
       position: relative; width: 100%; height: 38px; flex-shrink: 0;
       background: #050505; border: 2px solid #2a3242; border-radius: 8px;
@@ -1870,8 +1870,8 @@
       animation: adBoardScroll 8s linear infinite;
     }
     @keyframes adBoardScroll {
-      from { left: 0; transform: translate(-100%, -50%); }
-      to   { left: 100%; transform: translate(0, -50%); }
+      from { left: 100%; transform: translate(0, -50%); }
+      to   { left: 0; transform: translate(-100%, -50%); }
     }
     @media (prefers-reduced-motion: reduce) { .ad-board-text { animation: none; left: 50%; transform: translate(-50%, -50%); } }
 
