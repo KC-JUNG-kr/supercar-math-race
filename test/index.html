@@ -1875,6 +1875,10 @@
     }
     @media (prefers-reduced-motion: reduce) { .ad-board-text { animation: none; left: 50%; transform: translate(-50%, -50%); } }
 
+    /* ===== 연속 주행용 자동차 ===== */
+    .drive-car { position: absolute; left: 0; top: 0; transform: translate(-50%, -50%); pointer-events: none; will-change: left, top; }
+    .drive-car-rot { display: flex; align-items: center; justify-content: center; transform-origin: center center; filter: drop-shadow(0 3px 3px rgba(0,0,0,0.6)); will-change: transform; }
+
   </style>
 </head>
 <body>
@@ -7404,22 +7408,8 @@
     const top = active[0].pos, bot = active[n - 1].pos;
     const targets = new Map();
     for (let i = 1; i < n - 1; i++) targets.set(active[i].id, Math.round(top - (top - bot) * i / (n - 1)));
-    let moving = true;
-    while (moving) {
-      if (sessionAtStart !== gameSessionId) return;
-      moving = false;
-      active.forEach(x => {
-        if (!targets.has(x.id)) return;
-        const tg = targets.get(x.id);
-        if (x.pos !== tg) {
-          x.pos += x.pos < tg ? 1 : -1;
-          x.arrivalOrder = arrivalCounter++;
-          moving = true;
-        }
-      });
-      if (moving) { sfxHop(); renderPlayers(); await sleep(130); }
-    }
-    renderPlayers();
+    if (sessionAtStart !== gameSessionId) return;
+    await driveCars(active.filter(x => targets.has(x.id)).map(x => ({ p: x, to: targets.get(x.id) })), { sound: 'engine' });
   }
 
   // 차량 고장: 플레이 순서에서 (남은 차 기준) 2명 뒤로 밀린 뒤 그 순서로 고정
@@ -7667,7 +7657,7 @@
         const dx = (nx * side + tx * along).toFixed(1), dy = ((ny * side + ty * along) * 0.85).toFixed(1);
         span.style.transform = `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px))`;
         span.innerHTML = `<span class="car-rot" style="transform:rotate(${angle.toFixed(1)}deg)">${getCamelSVG(CAMEL_PALETTE[p.colorIdx], tokenSize)}</span>`;
-        if (p.tmRewinding) span.style.visibility = 'hidden';
+        if (p.tmRewinding || p.driving) span.style.visibility = 'hidden';
         wrap.appendChild(span);
       });
     });
@@ -8768,60 +8758,229 @@
     renderPlayers();
   }
 
-  async function executeStormSpinMovement(playerObj, signedSteps, goal, sessionAtStart) {
-    if (!playerObj || !signedSteps) return;
 
-    const absSteps = Math.abs(signedSteps);
-    const effectiveCount = signedSteps > 0
-      ? Math.min(absSteps, Math.max(0, goal - playerObj.pos))
-      : Math.min(absSteps, Math.max(0, playerObj.pos - 1));
+  // =====================================================================
+  // 연속 주행: 트랙 곡선을 따라 가속 → 정속 → 감속, 엔진음 + 브레이크음
+  // 여러 대 동시 주행 가능 (세이프티카). 주행 중 실제 토큰은 숨기고 떠 있는 차를 움직임
+  // =====================================================================
+  const DRIVE_MS_PER_CELL = 230;
+  const DRIVE_MIN_MS = 600;
+  const DRIVE_MAX_MS = 3000;
 
-    const stepDelay = 200;
-    const estDuration = Math.max(0.5, (Math.max(1, effectiveCount) * stepDelay) / 1000 + 0.12);
-    sfxStorm(estDuration);
+  // 사다리꼴 속도: 앞 25% 가속, 뒤 30% 감속
+  function driveProfile(t) {
+    const ta = 0.25, td = 0.3;
+    const vmax = 1 / (1 - ta / 2 - td / 2);
+    if (t <= 0) return { x: 0, v: 0 };
+    if (t >= 1) return { x: 1, v: 0 };
+    if (t < ta) return { x: vmax * t * t / (2 * ta), v: t / ta };
+    if (t > 1 - td) { const r = 1 - t; return { x: 1 - vmax * r * r / (2 * td), v: r / td }; }
+    return { x: vmax * (t - ta / 2), v: 1 };
+  }
 
-    const setSpinState = (active) => {
-      const tok = document.getElementById(`token-${playerObj.id}`);
-      if (tok) {
-        if (active) tok.classList.add('storm-spinning');
-        else tok.classList.remove('storm-spinning');
-      }
+  // 진행 칸(pos, 소수 가능) → 보드 위 좌표·방향·크기
+  function trackPoseAtPos(posFloat) {
+    const g = trackGeom;
+    if (!g) return null;
+    const lapCells = getLapCells();
+    const sp = g.total / lapCells;
+    const s = g.s0 + (posFloat - 1) * sp;
+    const c = g.at(s);
+    const pc = g.P(c.x, c.y);
+    const a = g.at(s - 0.004), b = g.at(s + 0.004);
+    const pa = g.P(a.x, a.y), pb = g.P(b.x, b.y);
+    const angle = Math.atan2(pb.y - pa.y, pb.x - pa.x) * 180 / Math.PI;
+    const i0 = (Math.floor(posFloat) - 1) % lapCells;
+    const c0 = g.cells[((i0 % lapCells) + lapCells) % lapCells];
+    const c1 = g.cells[(((i0 + 1) % lapCells) + lapCells) % lapCells];
+    const f = posFloat - Math.floor(posFloat);
+    const cw = c0 && c1 && c0.cw && c1.cw ? c0.cw + (c1.cw - c0.cw) * f : 24;
+    return { x: pc.x, y: pc.y, angle, cw };
+  }
+
+  // ---------- 엔진음 (합성) ----------
+  let engineNodes = null;
+  async function engineStart() {
+    try {
+      const ctx = await resumeAudioContextSafe();
+      if (!ctx || ctx.state !== 'running' || engineNodes) return;
+      const now = ctx.currentTime;
+      const master = ctx.createGain();
+      master.gain.setValueAtTime(0.0001, now);
+      master.gain.exponentialRampToValueAtTime(0.11, now + 0.15);
+      const filter = ctx.createBiquadFilter();
+      filter.type = 'lowpass';
+      filter.frequency.setValueAtTime(500, now);
+      filter.Q.setValueAtTime(4, now);
+      const o1 = ctx.createOscillator(); o1.type = 'sawtooth'; o1.frequency.setValueAtTime(55, now);
+      const o2 = ctx.createOscillator(); o2.type = 'sawtooth'; o2.frequency.setValueAtTime(55.8, now);
+      const o3 = ctx.createOscillator(); o3.type = 'square'; o3.frequency.setValueAtTime(27.5, now);
+      const g3 = ctx.createGain(); g3.gain.setValueAtTime(0.5, now);
+      // 엔진 떨림(트레몰로)
+      const lfo = ctx.createOscillator(); lfo.type = 'sine'; lfo.frequency.setValueAtTime(22, now);
+      const lfoGain = ctx.createGain(); lfoGain.gain.setValueAtTime(0.35, now);
+      const trem = ctx.createGain(); trem.gain.setValueAtTime(0.65, now);
+      lfo.connect(lfoGain); lfoGain.connect(trem.gain);
+      o1.connect(filter); o2.connect(filter); o3.connect(g3); g3.connect(filter);
+      filter.connect(trem); trem.connect(master); master.connect(ctx.destination);
+      [o1, o2, o3, lfo].forEach(o => o.start(now));
+      engineNodes = { ctx, master, filter, o1, o2, o3, lfo };
+    } catch (e) { engineNodes = null; }
+  }
+  function engineSetSpeed(v) {
+    if (!engineNodes) return;
+    const { ctx, filter, o1, o2, o3, lfo } = engineNodes;
+    const now = ctx.currentTime;
+    const f = 55 + 95 * Math.max(0, Math.min(1, v));
+    o1.frequency.setTargetAtTime(f, now, 0.05);
+    o2.frequency.setTargetAtTime(f * 1.015, now, 0.05);
+    o3.frequency.setTargetAtTime(f / 2, now, 0.05);
+    filter.frequency.setTargetAtTime(450 + 1300 * v, now, 0.06);
+    lfo.frequency.setTargetAtTime(20 + 30 * v, now, 0.08);
+  }
+  function engineStop() {
+    if (!engineNodes) return;
+    const n = engineNodes;
+    engineNodes = null;
+    try {
+      const now = n.ctx.currentTime;
+      n.master.gain.cancelScheduledValues(now);
+      n.master.gain.setValueAtTime(Math.max(0.0001, n.master.gain.value), now);
+      n.master.gain.exponentialRampToValueAtTime(0.0001, now + 0.25);
+      [n.o1, n.o2, n.o3, n.lfo].forEach(o => { try { o.stop(now + 0.3); } catch (e) {} });
+      setTimeout(() => { try { n.master.disconnect(); } catch (e) {} }, 500);
+    } catch (e) {}
+  }
+
+  // ---------- 브레이크음 "끼익" (합성) ----------
+  async function sfxBrake(durationSec = 0.42, vol = 0.07) {
+    try {
+      const ctx = await resumeAudioContextSafe();
+      if (!ctx || ctx.state !== 'running') return;
+      const now = ctx.currentTime;
+      const dur = durationSec;
+      const len = Math.max(1, Math.floor(ctx.sampleRate * dur));
+      const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+      const d = buf.getChannelData(0);
+      for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+      const noise = ctx.createBufferSource(); noise.buffer = buf;
+      const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.setValueAtTime(9, now);
+      bp.frequency.setValueAtTime(3200, now);
+      bp.frequency.exponentialRampToValueAtTime(2300, now + dur);
+      const squeal = ctx.createOscillator(); squeal.type = 'triangle';
+      squeal.frequency.setValueAtTime(1900, now);
+      squeal.frequency.exponentialRampToValueAtTime(1450, now + dur);
+      const sg = ctx.createGain(); sg.gain.setValueAtTime(0.35, now);
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.0001, now);
+      g.gain.exponentialRampToValueAtTime(vol, now + 0.04);
+      g.gain.setValueAtTime(vol, now + dur * 0.6);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+      noise.connect(bp); bp.connect(g);
+      squeal.connect(sg); sg.connect(g);
+      g.connect(ctx.destination);
+      noise.start(now); squeal.start(now);
+      noise.stop(now + dur + 0.02); squeal.stop(now + dur + 0.02);
+      setTimeout(() => { try { g.disconnect(); } catch (e) {} }, (dur + 0.2) * 1000);
+    } catch (e) {}
+  }
+
+  // moves: [{ p, to }]  opts: { reverse(뒤로 미끄러짐, 앞 방향 유지), spin(회전), sound: 'engine' | 'skid' | 'none' }
+  async function driveCars(moves, opts = {}) {
+    const sessionAtStart = gameSessionId;
+    const grid = document.getElementById('boardGrid');
+    const list = moves.filter(m => m && m.p && m.to !== m.p.pos);
+    if (!grid || !trackGeom || list.length === 0) {
+      list.forEach(m => { m.p.pos = m.to; m.p.arrivalOrder = arrivalCounter++; });
+      renderPlayers();
+      return;
+    }
+    const maxDist = Math.max(...list.map(m => Math.abs(m.to - m.p.pos)));
+    const duration = Math.max(DRIVE_MIN_MS, Math.min(DRIVE_MAX_MS, maxDist * DRIVE_MS_PER_CELL));
+
+    const runs = list.map(m => {
+      const from = m.p.pos;
+      const el = document.createElement('div');
+      el.className = 'drive-car';
+      el.innerHTML = `<div class="drive-car-rot">${getCamelSVG(CAMEL_PALETTE[m.p.colorIdx], 40)}</div>`;
+      grid.appendChild(el);
+      m.p.driving = true;
+      return { p: m.p, from, to: m.to, el, lastInt: from };
+    });
+    renderPlayers();
+
+    const sound = opts.sound || 'engine';
+    if (sound === 'engine') engineStart();
+    if (sound === 'skid') sfxBrake(Math.min(1.6, duration / 1000), 0.06);
+    let braked = false;
+
+    const placeAll = (x) => {
+      runs.forEach(r => {
+        const posF = r.from + (r.to - r.from) * x;
+        const pose = trackPoseAtPos(posF);
+        if (!pose) return;
+        const size = Math.round(pose.cw * 1.5);
+        const spinDeg = opts.spin ? x * 720 : 0;
+        const ang = pose.angle + spinDeg;
+        r.el.style.left = `${pose.x.toFixed(1)}px`;
+        r.el.style.top = `${pose.y.toFixed(1)}px`;
+        r.el.style.zIndex = String(2000 + Math.round(pose.y));
+        const rot = r.el.firstChild;
+        rot.style.transform = `rotate(${ang.toFixed(1)}deg)`;
+        const svg = rot.firstChild;
+        if (svg && svg.getAttribute('width') !== String(size)) { svg.setAttribute('width', size); svg.setAttribute('height', size); }
+        // 칸을 지날 때마다 진행 상황(상단 칩) 갱신
+        const curInt = r.to > r.from ? Math.floor(posF + 1e-6) : Math.ceil(posF - 1e-6);
+        if (curInt !== r.lastInt) {
+          const stepDir = r.to > r.from ? 1 : -1;
+          while (r.lastInt !== curInt) {
+            r.lastInt += stepDir;
+            r.p.pos = r.lastInt;
+            r.p.arrivalOrder = arrivalCounter++;
+            recordTrail(r.p, 'hop');
+          }
+          renderPlayers();
+        }
+      });
     };
 
-    setSpinState(true);
-    try {
-      if (signedSteps > 0) {
-        for (let s = 0; s < absSteps; s++) {
-          if (sessionAtStart !== gameSessionId) return;
-          if (playerObj.pos < goal) {
-            playerObj.pos++;
-            playerObj.arrivalOrder = arrivalCounter++;
-            recordTrail(playerObj, 'storm');
-            renderPlayers();
-            setSpinState(true);
-            await sleep(stepDelay);
-          } else {
-            break;
-          }
+    await new Promise(resolve => {
+      const t0 = performance.now();
+      const frame = (now) => {
+        if (sessionAtStart !== gameSessionId) { resolve(); return; }
+        const tt = Math.min(1, (now - t0) / duration);
+        const pr = driveProfile(tt);
+        placeAll(pr.x);
+        if (sound === 'engine') {
+          engineSetSpeed(pr.v);
+          if (!braked && tt > 0.82) { braked = true; engineStop(); sfxBrake(0.42, 0.07); }
         }
-      } else {
-        for (let s = 0; s < absSteps; s++) {
-          if (sessionAtStart !== gameSessionId) return;
-          if (playerObj.pos > 1) {
-            playerObj.pos--;
-            playerObj.arrivalOrder = arrivalCounter++;
-            recordTrail(playerObj, 'storm');
-            renderPlayers();
-            setSpinState(true);
-            await sleep(stepDelay);
-          } else {
-            break;
-          }
-        }
+        if (tt >= 1) { resolve(); return; }
+        requestAnimationFrame(frame);
+      };
+      requestAnimationFrame(frame);
+    });
+    if (sound === 'engine' && !braked) { engineStop(); sfxBrake(0.42, 0.07); }
+
+    runs.forEach(r => {
+      r.el.remove();
+      r.p.driving = false;
+      if (sessionAtStart === gameSessionId) {
+        if (r.p.pos !== r.to) { r.p.pos = r.to; recordTrail(r.p, 'hop'); }
+        r.p.arrivalOrder = arrivalCounter++;
       }
-    } finally {
-      setSpinState(false);
-    }
+    });
+    renderPlayers();
+  }
+
+  async function executeStormSpinMovement(playerObj, signedSteps, goal, sessionAtStart) {
+    // 스핀·코스 이탈: 차가 빙글 돌며 미끄러짐 (연속 이동)
+    if (!playerObj || !signedSteps) return;
+    const target = signedSteps > 0
+      ? Math.min(goal, playerObj.pos + Math.abs(signedSteps))
+      : Math.max(1, playerObj.pos - Math.abs(signedSteps));
+    if (sessionAtStart !== gameSessionId) return;
+    await driveCars([{ p: playerObj, to: target }], { spin: true, sound: 'skid' });
   }
 
   async function executeMovement(steps, isEventMove = false, eventType = null, eventChainDepth = 0, launchCellNum = null) {
@@ -8839,26 +8998,17 @@
     } else if (eventType === 'storm') {
       await executeStormSpinMovement(p, steps, goal, sessionAtStart);
     } else if (steps > 0) {
-      for (let s = 0; s < steps; s++) {
-        if (sessionAtStart !== gameSessionId) return;
-        if (p.pos < goal) {
-          p.pos++; p.arrivalOrder = arrivalCounter++; recordTrail(p, 'hop'); sfxHop(); renderPlayers(); hopToken(p.id); await sleep(200);
-        } else if (config.exactGoal) {
-          const remain = steps - s;
-          announce(L.bounceMsg(remain), true, false);
-          for (let b = 0; b < remain; b++) {
-            if (sessionAtStart !== gameSessionId) return;
-            if (p.pos > 1) { p.pos--; p.arrivalOrder = arrivalCounter++; recordTrail(p, 'hop'); sfxHop(); renderPlayers(); hopToken(p.id); await sleep(200); }
-          }
-          break;
-        } else break;
+      // 연속 주행 (넘치면 결승선까지 간 뒤, 정확히 도착 규칙이면 남은 칸만큼 후진)
+      const forwardTo = Math.min(goal, p.pos + steps);
+      const remain = (p.pos + steps) - forwardTo;
+      await driveCars([{ p, to: forwardTo }], { sound: 'engine' });
+      if (sessionAtStart !== gameSessionId) return;
+      if (remain > 0 && config.exactGoal) {
+        announce(L.bounceMsg(remain), true, false);
+        await driveCars([{ p, to: Math.max(1, p.pos - remain) }], { reverse: true, sound: 'engine' });
       }
     } else if (steps < 0) {
-      const backSteps = Math.abs(steps);
-      for (let s = 0; s < backSteps; s++) {
-        if (sessionAtStart !== gameSessionId) return;
-        if (p.pos > 1) { p.pos--; p.arrivalOrder = arrivalCounter++; recordTrail(p, 'hop'); sfxHop(); renderPlayers(); hopToken(p.id); await sleep(200); }
-      }
+      await driveCars([{ p, to: Math.max(1, p.pos + steps) }], { reverse: true, sound: 'engine' });
     }
 
     if (sessionAtStart !== gameSessionId) return;
