@@ -4860,6 +4860,7 @@
   function getEventPaidCap(type, size) {
     if (!EVENT_KEYS.includes(type)) return 0;
     const max = getMaxEventsForBoardSize(size);
+    if (type === 'pit') return Math.min(max, getPitCells(getSettingsCircuitIdx(), parseInt(size, 10) || 14).length);
     if (type === 'timemachine') return Math.min(3, max);
     return type === 'rocket' ? Math.min(5, max) : max;
   }
@@ -4869,6 +4870,7 @@
     // 로켓 엔진은 최대 5개, 타임머신은 유료 전용 최대 3개 (무료는 0, 🔒 표시)
     if (!EVENT_KEYS.includes(type)) return 0;
     const max = getMaxEventsForBoardSize(size);
+    if (type === 'pit') return Math.min(max, getPitCells(getSettingsCircuitIdx(), parseInt(size, 10) || 14).length);
     if (type === 'timemachine') return isProUser() ? Math.min(3, max) : 0;
     return type === 'rocket' ? Math.min(5, max) : max;
   }
@@ -6912,6 +6914,7 @@
       p.pos = 1;
       p.skip = false;
       p.rainNext = false;
+      p.inPit = false;
       p.rank = null;
       p.arrivalOrder = arrivalCounter++;
       p.turns = 0;
@@ -6975,7 +6978,7 @@
       turnPhase = 'ROLL';
       quizPromptAnnounced = false;
       rollPromptAnnounced = false;
-      players.forEach(pl => { pl.tmRewinding = false; pl.rainNext = false; });
+      players.forEach(pl => { pl.tmRewinding = false; pl.rainNext = false; pl.inPit = false; pl.driving = false; });
       leaderLapsDone = 0;
       resetAllTrails();
 
@@ -7036,12 +7039,12 @@
     return { key, label, pts, s0 };
   }
   const CIRCUITS = [
-    hangulCircuit('g', 'ㄱ', [[0.12,0.12],[0.88,0.12],[0.88,0.9],[0.64,0.9],[0.64,0.38],[0.12,0.38]], 4),
+    hangulCircuit('g', 'ㄱ', [[0.12,0.12],[0.88,0.12],[0.88,0.9],[0.64,0.9],[0.64,0.38],[0.12,0.38]], 0),
     hangulCircuit('n', 'ㄴ', [[0.12,0.1],[0.36,0.1],[0.36,0.64],[0.88,0.64],[0.88,0.9],[0.12,0.9]], 4),
     hangulCircuit('d', 'ㄷ', [[0.12,0.1],[0.88,0.1],[0.88,0.32],[0.36,0.32],[0.36,0.68],[0.88,0.68],[0.88,0.9],[0.12,0.9]], 6),
     hangulCircuit('r', 'ㄹ', [[0.12,0.08],[0.88,0.08],[0.88,0.58],[0.29,0.58],[0.29,0.76],[0.88,0.76],[0.88,0.92],[0.12,0.92],[0.12,0.42],[0.71,0.42],[0.71,0.24],[0.12,0.24]], 6),
     hangulCircuit('s', 'ㅅ', [[0.4,0.08],[0.6,0.08],[0.92,0.9],[0.68,0.9],[0.5,0.48],[0.32,0.9],[0.08,0.9]], 1),
-    hangulCircuit('j', 'ㅈ', [[0.12,0.08],[0.88,0.08],[0.88,0.28],[0.63,0.28],[0.92,0.9],[0.68,0.9],[0.5,0.54],[0.32,0.9],[0.08,0.9],[0.37,0.28],[0.12,0.28]], 3),
+    hangulCircuit('j', 'ㅈ', [[0.12,0.08],[0.88,0.08],[0.88,0.28],[0.63,0.28],[0.92,0.9],[0.68,0.9],[0.5,0.54],[0.32,0.9],[0.08,0.9],[0.37,0.28],[0.12,0.28]], 0),
     hangulCircuit('a', 'ㅏ', [[0.2,0.08],[0.46,0.08],[0.46,0.38],[0.86,0.38],[0.86,0.62],[0.46,0.62],[0.46,0.92],[0.2,0.92]], 7),
     hangulCircuit('ya', 'ㅑ', [[0.2,0.08],[0.46,0.08],[0.46,0.22],[0.86,0.22],[0.86,0.42],[0.46,0.42],[0.46,0.58],[0.86,0.58],[0.86,0.78],[0.46,0.78],[0.46,0.92],[0.2,0.92]], 11),
     hangulCircuit('t', 'ㅌ', [[0.12,0.08],[0.88,0.08],[0.88,0.26],[0.34,0.26],[0.34,0.41],[0.88,0.41],[0.88,0.59],[0.34,0.59],[0.34,0.74],[0.88,0.74],[0.88,0.92],[0.12,0.92]], 10)
@@ -7175,7 +7178,38 @@
         });
       }
     }
-    return { W, H, P, at, off, total, flat, tan, n, s0, cells, inSignAt, FRONT, plate, spacing: lapCells ? total / lapCells : total / 12 };
+    // ----- 피트 구간: 출발/결승선이 있는 직선 위의 칸들 (실제 서킷처럼 메인 직선 옆) -----
+    const sp = lapCells ? total / lapCells : total / 12;
+    const angAt = (s) => { const c = at(s); return Math.atan2(c.ty, c.tx); };
+    const a0 = angAt(s0);
+    const sameDir = (s) => { let d = Math.abs(angAt(s) - a0); if (d > Math.PI) d = 2 * Math.PI - d; return d < 0.12; };
+    const STEP = total / 800;
+    let stA = 0, stB = 0; // s0 기준 직선의 앞·뒤 끝 (거리)
+    while (stA > -total * 0.45 && sameDir(s0 + stA - STEP)) stA -= STEP;
+    while (stB < total * 0.45 && sameDir(s0 + stB + STEP)) stB += STEP;
+    const pitZone = []; // 직선 위 칸 { cell, offS } (1번 칸 포함, offS = s0 기준 거리)
+    if (lapCells) {
+      const tol = sp * 0.2; // 직선 끝에서 살짝 둥근 모서리 시작 부분까지 허용
+      for (let i = 0; i < lapCells; i++) {
+        let o = i * sp;
+        if (o > total / 2) o -= total;
+        // 출발 직선 위 칸 + 결승선 바로 앞(L번)·출발 바로 뒤(2번) 칸은 항상 포함
+        //  (칸 수가 적으면 직선이 한 칸 간격보다 짧아서, 피트 도로가 양 끝의 바깥쪽 모서리를 따라 이어짐)
+        if (i === 0 || i === 1 || i === lapCells - 1 || (o >= stA - tol && o <= stB + tol)) pitZone.push({ cell: i + 1, offS: o });
+      }
+      pitZone.sort((x, y) => x.offS - y.offS);
+    }
+    const pitSign = -inSignAt(s0);          // 바깥쪽 빈 공간
+    const PIT_D = TRACK_HW * 2.1;            // 트랙 중심선 ~ 피트 도로 중심 거리
+    const pitInfo = {
+      sign: pitSign,
+      d: PIT_D,
+      zone: pitZone,
+      cells: pitZone.map(z => z.cell).filter(c => c !== 1),
+      laneA: s0 + (pitZone.length ? pitZone[0].offS : 0) - sp * 0.6,
+      laneB: s0 + (pitZone.length ? pitZone[pitZone.length - 1].offS : 0) + sp * 0.6
+    };
+    return { W, H, P, at, off, total, flat, tan, n, s0, cells, inSignAt, FRONT, plate, spacing: sp, pit: pitInfo };
   }
 
   function svgPts(arr) { return arr.map(p => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' '); }
@@ -7232,28 +7266,36 @@
       svg += `<polyline points="${pts}" fill="none" stroke="#e10600" stroke-width="2.2" stroke-dasharray="5 5"/>`;
     });
 
-    // 피트레인 + 차고 (출발 직선 안쪽)
-    const inS = -g.inSignAt(s0); // 피트는 바깥쪽 빈 공간에
-    const pitA = s0 - total * 0.065, pitB = s0 + total * 0.065;
+    // 피트 도로 + 차고: 출발 직선 바깥쪽, 피트 구간 칸마다 차고 1개 (칸 번호 1:1)
+    const pit = g.pit;
+    const inS = pit.sign;
+    const sp = g.spacing;
+    const taper = sp * 0.55;
+    const laneOff = (s) => {
+      const f = Math.max(0, Math.min(1, (s - pit.laneA) / taper, (pit.laneB - s) / taper));
+      const sm = f * f * (3 - 2 * f);
+      return inS * (hw * 0.95 + (pit.d - hw * 0.95) * sm);
+    };
     const lane = [];
-    for (let i = 0; i <= 30; i++) {
-      const u = i / 30;
-      const f = Math.min(1, u / 0.22, (1 - u) / 0.22);
-      lane.push(off(pitA + (pitB - pitA) * u, inS * (hw * 0.9 + hw * 1.1 * f)));
+    const laneN = 40;
+    for (let i = 0; i <= laneN; i++) {
+      const s = pit.laneA + (pit.laneB - pit.laneA) * i / laneN;
+      lane.push(off(s, laneOff(s)));
     }
-    svg += `<polyline points="${svgPts(lane)}" fill="none" stroke="#5b616b" stroke-width="${(hw * 1.1 * (P(0.01, 0).x - P(0, 0).x) * 100).toFixed(1)}" stroke-linecap="round" opacity="0.95"/>`;
+    const pxPerUnit = (P(0.01, 0).x - P(0, 0).x) * 100;
+    svg += `<polyline points="${svgPts(lane)}" fill="none" stroke="#5b616b" stroke-width="${(hw * 1.15 * pxPerUnit).toFixed(1)}" stroke-linecap="round" opacity="0.95"/>`;
     svg += `<polyline points="${svgPts(lane)}" fill="none" stroke="#f3f4f6" stroke-width="0.8" stroke-dasharray="3 3" opacity="0.7"/>`;
-    const garN = 6;
-    for (let i = 0; i < garN; i++) {
-      const sa = s0 - total * 0.04 + (total * 0.08) * i / garN;
-      const sb = sa + total * 0.08 / garN * 0.86;
-      const box = band(sa, sb, inS * hw * 2.45, inS * hw * 3.25, 3);
+    const garageColors = ['#1e2a4d', '#e10600', '#3f5a24', '#c7ccd4', '#e10600', '#1e2a4d'];
+    pit.zone.forEach((z, i) => {
+      const sc = s0 + z.offS;
+      const gh = Math.min(sp * 0.32, 0.065); // 차고 반길이
+      const box = band(sc - gh, sc + gh, inS * hw * 2.75, inS * hw * 3.5, 3);
       const roof = box.map(p => ({ x: p.x, y: p.y - 3 }));
       svg += `<polygon points="${svgPts(box)}" fill="#0f172a"/>`;
-      svg += `<polygon points="${svgPts(roof)}" fill="${['#1e2a4d', '#e10600', '#3f5a24', '#1e2a4d', '#c7ccd4', '#e10600'][i % 6]}" stroke="#05070c" stroke-width="0.6"/>`;
-    }
-    const pitLbl = off(s0, inS * hw * 3.85);
-    svg += `<text x="${pitLbl.x.toFixed(1)}" y="${pitLbl.y.toFixed(1)}" font-size="${Math.max(7, 9 * pitLbl.sc).toFixed(1)}" font-weight="900" fill="#ffffff" text-anchor="middle" dominant-baseline="middle" letter-spacing="1">PIT</text>`;
+      svg += `<polygon points="${svgPts(roof)}" fill="${garageColors[i % garageColors.length]}" stroke="#05070c" stroke-width="0.6"/>`;
+    });
+    const pitLbl = off(s0, inS * hw * 3.12);
+    svg += `<text x="${pitLbl.x.toFixed(1)}" y="${(pitLbl.y - 3).toFixed(1)}" font-size="${Math.max(7, 8.5 * pitLbl.sc).toFixed(1)}" font-weight="900" fill="#ffffff" text-anchor="middle" dominant-baseline="middle" letter-spacing="1" stroke="#05070c" stroke-width="0.6" paint-order="stroke">PIT</text>`;
 
     // 관중석: 출발 직선 바깥쪽 + 가장 먼 구간 바깥쪽
     const stand = (sMid, half, sign, seed) => {
@@ -7283,7 +7325,7 @@
     const spots = [];
     cand.forEach(sc => {
       if (spots.length >= 2) return;
-      if (arcDist(sc, s0) < total * 0.15) return;
+      if (arcDist(sc, s0) < total * 0.2) return; // 피트 구간과 겹치지 않게
       if (spots.some(o => arcDist(o, sc) < total * 0.2)) return;
       spots.push(sc);
     });
@@ -7301,6 +7343,23 @@
       });
     }
     return svg + '</svg>';
+  }
+
+
+  // 피트 구간 칸 번호 목록 (1번 출발/결승 칸 제외) — 서킷·한 랩 칸 수로 결정
+  const pitCellsCache = {};
+  function getPitCells(circuitIdx, lapCells) {
+    const key = `${circuitIdx}_${lapCells}`;
+    if (!pitCellsCache[key]) {
+      const g = computeTrackGeometry(360, 360, circuitIdx, lapCells);
+      pitCellsCache[key] = g.pit ? g.pit.cells.slice() : [];
+    }
+    return pitCellsCache[key];
+  }
+  function getSettingsCircuitIdx() {
+    const sel = document.getElementById('circuitSelect');
+    const v = sel ? parseInt(sel.value, 10) : NaN;
+    return Number.isFinite(v) ? v : (parseInt(config.circuit, 10) || 0);
   }
 
   // 설정 화면: 서킷/랩/칸 선택 목록 채우기
@@ -7358,7 +7417,7 @@
 
   function onCircuitChange() {
     sfxClick();
-    renderCircuitPreview();
+    onBoardSizeChange(tempLang);
   }
 
   // 선두 차량이 새 랩을 완성하면 이벤트 칸 재배치
@@ -7394,7 +7453,8 @@
 
   // 세이프티카: 1등·꼴찌는 그대로, 나머지는 등간격으로
   async function runSafetyCar(sessionAtStart) {
-    const active = players.filter(x => !x.rank).sort((a, b) => b.pos - a.pos);
+    // 피트에 있는 차는 그대로 두고, 트랙 위 차들만 등간격으로
+    const active = players.filter(x => !x.rank && !x.inPit).sort((a, b) => b.pos - a.pos);
     const n = active.length;
     if (n < 3) return;
     const top = active[0].pos, bot = active[n - 1].pos;
@@ -7456,6 +7516,25 @@
     }
 
     let poolIdx = 0;
+    // 피트스톱 먼저: 피트 구간 칸에만 배치
+    const pitCount = pool.filter(x => x === 'pit').length;
+    if (pitCount > 0) {
+      const pitAvail = getPitCells(parseInt(config.circuit, 10) || 0, lapCells).filter(c => !(excludeCells && excludeCells.has(c)));
+      for (let i = pitAvail.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [pitAvail[i], pitAvail[j]] = [pitAvail[j], pitAvail[i]];
+      }
+      pitAvail.slice(0, pitCount).forEach(c => { eventsMap[c] = { type: 'pit', value: 0 }; });
+      // 나머지 이벤트는 피트스톱이 차지한 칸을 빼고 섹터 규칙대로
+      for (let k = pool.length - 1; k >= 0; k--) if (pool[k] === 'pit') pool.splice(k, 1);
+      sectorCells.forEach(arr => { for (let k = arr.length - 1; k >= 0; k--) if (eventsMap[arr[k]]) arr.splice(k, 1); });
+      for (let s = 0; s < quotas.length; s++) quotas[s] = Math.min(quotas[s], Math.min(3, sectorCells[s].length));
+      let tot = quotas.reduce((x, y) => x + y, 0);
+      while (tot > pool.length) { const s = randInt(0, quotas.length - 1); if (quotas[s] > 0) { quotas[s]--; tot--; } }
+      let guard = 0;
+      while (tot < pool.length && guard++ < 200) { const s = randInt(0, quotas.length - 1); if (quotas[s] < Math.min(3, sectorCells[s].length)) { quotas[s]++; tot++; } }
+      if (tot < pool.length) pool.length = tot;
+    }
     sectorCells.forEach((cellsArr, s) => {
       const arr = [...cellsArr];
       for (let i = arr.length - 1; i > 0; i--) {
@@ -7606,10 +7685,12 @@
 
     const cellGroups = {};
     players.forEach(p => {
+      if (p.inPit) return; // 피트에 있는 차는 renderPitCars에서 그림
       const c = cellOfPos(p.pos);
       if (!cellGroups[c]) cellGroups[c] = [];
       cellGroups[c].push(p);
     });
+    renderPitCars();
 
     Object.keys(cellGroups).forEach(cellKey => {
       const group = cellGroups[cellKey].sort((a, b) => a.arrivalOrder - b.arrivalOrder);
@@ -8757,14 +8838,14 @@
   }
 
   // 진행 칸(pos, 소수 가능) → 보드 위 좌표·방향·크기
-  function trackPoseAtPos(posFloat) {
+  function trackPoseAtPos(posFloat, lateral = 0) {
     const g = trackGeom;
     if (!g) return null;
     const lapCells = getLapCells();
     const sp = g.total / lapCells;
     const s = g.s0 + (posFloat - 1) * sp;
     const c = g.at(s);
-    const pc = g.P(c.x, c.y);
+    const pc = g.P(c.x - c.ty * lateral, c.y + c.tx * lateral);
     const a = g.at(s - 0.004), b = g.at(s + 0.004);
     const pa = g.P(a.x, a.y), pb = g.P(b.x, b.y);
     const angle = Math.atan2(pb.y - pa.y, pb.x - pa.x) * 180 / Math.PI;
@@ -8863,6 +8944,81 @@
     } catch (e) {}
   }
 
+
+  // 피트 자리 (트랙 칸과 같은 번호, 피트 도로 위)
+  function pitSlotPose(pos) {
+    if (!trackGeom || !trackGeom.pit) return null;
+    return trackPoseAtPos(cellOfPos(pos), trackGeom.pit.d * trackGeom.pit.sign);
+  }
+
+  // 피트 진입: 트랙에서 옆 피트 도로로 들어가 멈춤 (칸 번호는 그대로)
+  async function enterPitAnimation(p) {
+    const sessionAtStart = gameSessionId;
+    const grid = document.getElementById('boardGrid');
+    if (!grid || !trackGeom || !trackGeom.pit) { p.inPit = true; renderPlayers(); return; }
+    const pit = trackGeom.pit;
+    const base = cellOfPos(p.pos);
+    const el = document.createElement('div');
+    el.className = 'drive-car';
+    el.innerHTML = `<div class="drive-car-rot">${getCamelSVG(CAMEL_PALETTE[p.colorIdx], 40)}</div>`;
+    grid.appendChild(el);
+    p.driving = true;
+    renderPlayers();
+    engineStart();
+    const DUR = 900;
+    await new Promise(resolve => {
+      const t0 = performance.now();
+      const frame = (now) => {
+        if (sessionAtStart !== gameSessionId) { resolve(); return; }
+        const tt = Math.min(1, (now - t0) / DUR);
+        const u = tt * tt * (3 - 2 * tt);
+        const pose = trackPoseAtPos(base, pit.d * pit.sign * u);
+        if (pose) {
+          const size = Math.round(pose.cw * 1.5);
+          const yaw = Math.sin(Math.PI * tt) * 28 * (pit.sign > 0 ? 1 : -1);
+          el.style.left = `${pose.x.toFixed(1)}px`;
+          el.style.top = `${pose.y.toFixed(1)}px`;
+          el.style.zIndex = String(2000 + Math.round(pose.y));
+          const rot = el.firstChild;
+          rot.style.transform = `rotate(${(pose.angle + yaw).toFixed(1)}deg)`;
+          const svg = rot.firstChild;
+          if (svg && svg.getAttribute('width') !== String(size)) { svg.setAttribute('width', size); svg.setAttribute('height', size); }
+        }
+        engineSetSpeed(0.35 * (1 - tt));
+        if (tt >= 1) { resolve(); return; }
+        requestAnimationFrame(frame);
+      };
+      requestAnimationFrame(frame);
+    });
+    engineStop();
+    sfxBrake(0.32, 0.05);
+    el.remove();
+    p.driving = false;
+    if (sessionAtStart === gameSessionId) p.inPit = true;
+    renderPlayers();
+  }
+
+  // 피트에 서 있는 차 그리기 (보드 위 절대 위치)
+  function renderPitCars() {
+    const grid = document.getElementById('boardGrid');
+    if (!grid) return;
+    grid.querySelectorAll('.pit-car').forEach(e => e.remove());
+    players.forEach(p => {
+      if (!p.inPit || p.driving || p.tmRewinding) return;
+      const pose = pitSlotPose(p.pos);
+      if (!pose) return;
+      const size = Math.round(pose.cw * 1.5);
+      const el = document.createElement('div');
+      el.className = 'drive-car pit-car';
+      el.id = `token-${p.id}`;
+      el.style.left = `${pose.x.toFixed(1)}px`;
+      el.style.top = `${pose.y.toFixed(1)}px`;
+      el.style.zIndex = String(1500 + Math.round(pose.y));
+      el.innerHTML = `<div class="drive-car-rot" style="transform:rotate(${pose.angle.toFixed(1)}deg)">${getCamelSVG(CAMEL_PALETTE[p.colorIdx], size)}</div>`;
+      grid.appendChild(el);
+    });
+  }
+
   // moves: [{ p, to }]  opts: { reverse(뒤로 미끄러짐, 앞 방향 유지), spin(회전), sound: 'engine' | 'skid' | 'none' }
   async function driveCars(moves, opts = {}) {
     const sessionAtStart = gameSessionId;
@@ -8878,12 +9034,38 @@
 
     const runs = list.map(m => {
       const from = m.p.pos;
+      let pitLat = null;
+      if (m.p.inPit && trackGeom && trackGeom.pit) {
+        const pit = trackGeom.pit;
+        const zoneCells = pit.zone.map(z => z.cell);
+        const lapCells = getLapCells();
+        // 지금 칸부터 앞으로 이어지는 피트 구간 칸 수 → 피트 출구 위치
+        let k = 0;
+        while (k < lapCells && zoneCells.includes(((cellOfPos(from) - 1 + k + 1) % lapCells) + 1)) k++;
+        const exitPos = from + k + 0.5;
+        const forward = m.to > from;
+        const mEnd = forward ? Math.min(m.to, exitPos) : m.to;
+        const mStart = forward ? Math.max(from, mEnd - 0.9) : from;
+        pitLat = (posF) => {
+          let w;
+          if (forward) {
+            if (posF <= mStart) w = 1;
+            else if (posF >= mEnd) w = 0;
+            else { const u = (posF - mStart) / Math.max(0.001, mEnd - mStart); w = 1 - u * u * (3 - 2 * u); }
+          } else {
+            const u = Math.max(0, Math.min(1, (from - posF) / Math.max(0.001, from - m.to)));
+            w = 1 - u * u * (3 - 2 * u);
+          }
+          return w * pit.d * pit.sign;
+        };
+        m.p.inPit = false;
+      }
       const el = document.createElement('div');
       el.className = 'drive-car';
       el.innerHTML = `<div class="drive-car-rot">${getCamelSVG(CAMEL_PALETTE[m.p.colorIdx], 40)}</div>`;
       grid.appendChild(el);
       m.p.driving = true;
-      return { p: m.p, from, to: m.to, el, lastInt: from };
+      return { p: m.p, from, to: m.to, el, lastInt: from, pitLat };
     });
     renderPlayers();
 
@@ -8895,7 +9077,7 @@
     const placeAll = (x) => {
       runs.forEach(r => {
         const posF = r.from + (r.to - r.from) * x;
-        const pose = trackPoseAtPos(posF);
+        const pose = trackPoseAtPos(posF, r.pitLat ? r.pitLat(posF) : 0);
         if (!pose) return;
         const size = Math.round(pose.cw * 1.5);
         const spinDeg = opts.spin ? x * 720 : 0;
@@ -9095,6 +9277,8 @@
     if (ev.type === 'pit') {
       // 피트스톱: 1회 쉼 (혼자 모드는 +1턴)
       const phrase = getEventPhrase('pit', p.name);
+      await enterPitAnimation(p);
+      if (sessionAtStart !== gameSessionId) return;
       if (solo) p.turns = (p.turns || 0) + 1;
       else { p.skip = true; p.trailOasis = true; }
       renderPlayers(); sfxBad();
@@ -9119,7 +9303,7 @@
       });
     } else if (ev.type === 'safety') {
       // 세이프티카: 1등·꼴찌 고정, 나머지 등간격
-      const activeCount = players.filter(x => !x.rank).length;
+      const activeCount = players.filter(x => !x.rank && !x.inPit).length;
       const phrase = getEventPhrase('safety', p.name);
       if (activeCount < 3) {
         sfxBad();
@@ -9434,6 +9618,7 @@
       x.pos = x.trail[0].pos;
       x.arrivalOrder = arrivalCounter++;
       if (x.trailOasis && x.skip) x.skip = false;
+      if (x.trailOasis) x.inPit = false;
       if (x.trailRain && x.rainNext) x.rainNext = false;
       x.tmRewinding = false;
     });
