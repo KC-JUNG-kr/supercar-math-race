@@ -1803,7 +1803,7 @@
     .event-picker-item { background: #ffffff; border-color: var(--race-navy2); }
     .event-picker-left { color: var(--race-navy2); }
     .event-picker-select { border-color: var(--race-red); color: var(--race-navy2); }
-    #settingsModal #evCountPit, #settingsModal #evCountRain, #settingsModal #evCountSpin, #settingsModal #evCountSafety, #settingsModal #evCountBreakdown, #settingsModal #evCountRocket {
+    #settingsModal #evCountPit, #settingsModal #evCountRain, #settingsModal #evCountSpin, #settingsModal #evCountSafety, #settingsModal #evCountRocket, #settingsModal #evCountTimeMachine {
       width: 26% !important; max-width: 26% !important; min-width: 36px !important; flex: 0 0 26% !important; font-size: 18px; padding-left: 4px; padding-right: 2px;
     }
     .event-action-btn { background: #ffffff; border-color: var(--race-navy2); color: var(--race-navy2); }
@@ -1903,8 +1903,8 @@
           <div class="start-ev-chip"><span class="ev-ico">🌧️</span></div>
           <div class="start-ev-chip"><span class="ev-ico">🌀</span></div>
           <div class="start-ev-chip"><span class="ev-ico">🚨</span></div>
-          <div class="start-ev-chip"><span class="ev-ico">💥</span></div>
           <div class="start-ev-chip"><span class="ev-ico">🚀</span></div>
+          <div class="start-ev-chip"><span class="ev-ico">⏳</span></div>
         </div>
       </div>
 
@@ -1940,8 +1940,8 @@
         <span class="legend-item"><span class="legend-icon">🌧️</span></span>
         <span class="legend-item"><span class="legend-icon">🌀</span></span>
         <span class="legend-item"><span class="legend-icon">🚨</span></span>
-        <span class="legend-item"><span class="legend-icon">💥</span></span>
         <span class="legend-item"><span class="legend-icon">🚀</span></span>
+        <span class="legend-item"><span class="legend-icon">⏳</span></span>
       </div>
     </div>
 
@@ -2054,12 +2054,12 @@
             <select class="event-picker-select" id="evCountSafety" data-ev="safety" onchange="onEventDropdownChange('safety')"></select>
           </div>
           <div class="event-picker-item">
-            <div class="event-picker-left"><span>💥</span><span id="pickLblBreakdown">차량 고장</span></div>
-            <select class="event-picker-select" id="evCountBreakdown" data-ev="breakdown" onchange="onEventDropdownChange('breakdown')"></select>
-          </div>
-          <div class="event-picker-item">
             <div class="event-picker-left"><span>🚀</span><span id="pickLblRocket">로켓 엔진</span></div>
             <select class="event-picker-select" id="evCountRocket" data-ev="rocket" onchange="onEventDropdownChange('rocket')"></select>
+          </div>
+          <div class="event-picker-item">
+            <div class="event-picker-left"><span>⏳</span><span id="pickLblTimeMachine">타임머신</span></div>
+            <select class="event-picker-select" id="evCountTimeMachine" data-ev="timemachine" onchange="onEventDropdownChange('timemachine')"></select>
           </div>
         </div>
 
@@ -3228,12 +3228,11 @@
       soloGoalMsg: (name, turns) => `축하합니다! ${name} 님이 ${turns}턴 만에 결승선을 통과했습니다!`,
       multiGoalMsg: (name, rank) => `축하합니다! ${name} 님이 ${rank}등으로 결승선을 통과했습니다!`,
       lblExactGoal: '정확히 결승선 칸 도착 (초과 시 남은 칸만큼 뒤로 튕김)',
-      legPit: '피트스톱', legRain: '눈/비', legSpin: '스핀', legSafety: '세이프티카', legBreakdown: '차량 고장',
+      legPit: '피트스톱', legRain: '눈/비', legSpin: '스핀', legSafety: '세이프티카',
       evPitTitle: '피트스톱!', evPitBadge: '1회 쉼', evPitSoloBadge: '+1턴',
       evRainTitle: '눈/비!', evRainBadge: '다음 이동 ½',
       evSpinTitle: '스핀 · 코스 이탈!',
       evSafetyTitle: '세이프티카 출동!', evSafetyNoEffect: '차량이 3대 이상일 때만 간격이 조정됩니다.',
-      evBreakdownTitle: '차량 고장!', evBreakdownBadge: '순서 −2', evBreakdownSkip: '1회 쉼', evBreakdownSolo: '+1턴',
       rainApplied: (orig, steps) => `눈비 때문에 ${orig}칸 대신 ${steps}칸만 이동합니다.`,
       relocateTitle: '선두 랩 완료!',
       relocateMsg: (name, lap) => `${name} 님이 ${lap}랩을 완료했습니다! 이벤트 칸이 새로 배치됩니다.`,
@@ -3243,10 +3242,7 @@
         pit: (n) => `${n} 님이 피트에 들어가 한 번 쉽니다.`,
         rain: (n) => `${n} 님 앞에 눈비가 내립니다. 다음 이동은 절반만 갑니다.`,
         spin: (n) => `${n} 님이 스핀하며 코스를 벗어났습니다. 뒤로 밀립니다.`,
-        safety: () => '세이프티카 출동! 선두와 꼴찌를 빼고 모든 차의 간격이 같아집니다.',
-        breakdown: (n) => `${n} 님의 차가 고장 났습니다. 순서가 두 명 뒤로 밀립니다.`,
-        breakdownSkip: (n) => `${n} 님의 차가 고장 나서 한 번 쉽니다.`,
-        breakdownSolo: (n) => `${n} 님의 차가 고장 났습니다. 1턴이 추가됩니다.`
+        safety: () => '세이프티카 출동! 선두와 꼴찌를 빼고 모든 차의 간격이 같아집니다.'
       }
     },
     en: {
@@ -3267,12 +3263,11 @@
       soloGoalMsg: (name, turns) => `Congratulations! ${name} crossed the finish line in ${turns} turns!`,
       multiGoalMsg: (name, rank) => `Congratulations! ${name} crossed the finish line in place ${rank}!`,
       lblExactGoal: 'Exact finish-line landing (bounce back remaining steps if overshot)',
-      legPit: 'Pit Stop', legRain: 'Rain/Snow', legSpin: 'Spin', legSafety: 'Safety Car', legBreakdown: 'Breakdown',
+      legPit: 'Pit Stop', legRain: 'Rain/Snow', legSpin: 'Spin', legSafety: 'Safety Car',
       evPitTitle: 'Pit Stop!', evPitBadge: 'Skip 1 Turn', evPitSoloBadge: '+1 Turn',
       evRainTitle: 'Rain & Snow!', evRainBadge: 'Next move ½',
       evSpinTitle: 'Spin & Off-Track!',
       evSafetyTitle: 'Safety Car!', evSafetyNoEffect: 'Gaps are only adjusted with 3 or more cars.',
-      evBreakdownTitle: 'Breakdown!', evBreakdownBadge: 'Order −2', evBreakdownSkip: 'Skip 1 Turn', evBreakdownSolo: '+1 Turn',
       rainApplied: (orig, steps) => `Rain and snow: moving ${steps} instead of ${orig}.`,
       relocateTitle: 'Leader Lap Complete!',
       relocateMsg: (name, lap) => `${name} completed lap ${lap}! The event spaces are being rearranged.`,
@@ -3282,10 +3277,7 @@
         pit: (n) => `${n} pits and sits out one turn.`,
         rain: (n) => `Rain and snow hit ${n}. The next move is halved.`,
         spin: (n) => `${n} spins off the track and drops back.`,
-        safety: () => 'Safety car! Everyone except the leader and the last car is evenly spaced.',
-        breakdown: (n) => `${n}'s car breaks down and drops two places in the turn order.`,
-        breakdownSkip: (n) => `${n}'s car breaks down and sits out one turn.`,
-        breakdownSolo: (n) => `${n}'s car breaks down. One extra turn is added.`
+        safety: () => 'Safety car! Everyone except the leader and the last car is evenly spaced.'
       }
     },
     es: {
@@ -3306,12 +3298,11 @@
       soloGoalMsg: (name, turns) => `¡Felicidades! ¡${name} cruzó la meta en ${turns} turnos!`,
       multiGoalMsg: (name, rank) => `¡Felicidades! ¡${name} cruzó la meta en ${rank}º lugar!`,
       lblExactGoal: 'Llegada exacta a la meta (rebota las casillas sobrantes si te pasas)',
-      legPit: 'Pit stop', legRain: 'Lluvia/Nieve', legSpin: 'Trompo', legSafety: 'Safety car', legBreakdown: 'Avería',
+      legPit: 'Pit stop', legRain: 'Lluvia/Nieve', legSpin: 'Trompo', legSafety: 'Safety car',
       evPitTitle: '¡Pit stop!', evPitBadge: 'Descansa 1 Vez', evPitSoloBadge: '+1 Vez',
       evRainTitle: '¡Lluvia y nieve!', evRainBadge: 'Próximo ½',
       evSpinTitle: '¡Trompo y salida de pista!',
       evSafetyTitle: '¡Safety car!', evSafetyNoEffect: 'Las distancias solo se ajustan con 3 coches o más.',
-      evBreakdownTitle: '¡Avería!', evBreakdownBadge: 'Orden −2', evBreakdownSkip: 'Descansa 1 Vez', evBreakdownSolo: '+1 Vez',
       rainApplied: (orig, steps) => `Por la lluvia y la nieve avanza ${steps} en lugar de ${orig}.`,
       relocateTitle: '¡El líder completa una vuelta!',
       relocateMsg: (name, lap) => `¡${name} completó la vuelta ${lap}! Las casillas de eventos se reorganizan.`,
@@ -3321,10 +3312,7 @@
         pit: (n) => `${n} entra en boxes y descansa un turno.`,
         rain: (n) => `Lluvia y nieve para ${n}. El próximo avance será la mitad.`,
         spin: (n) => `${n} hace un trompo, se sale de la pista y retrocede.`,
-        safety: () => '¡Safety car! Todos menos el líder y el último quedan a la misma distancia.',
-        breakdown: (n) => `El coche de ${n} se avería y baja dos puestos en el orden de turnos.`,
-        breakdownSkip: (n) => `El coche de ${n} se avería y descansa un turno.`,
-        breakdownSolo: (n) => `El coche de ${n} se avería. Se suma un turno.`
+        safety: () => '¡Safety car! Todos menos el líder y el último quedan a la misma distancia.'
       }
     },
     pt: {
@@ -3345,12 +3333,11 @@
       soloGoalMsg: (name, turns) => `Parabéns! ${name} cruzou a linha de chegada em ${turns} turnos!`,
       multiGoalMsg: (name, rank) => `Parabéns! ${name} cruzou a linha de chegada em ${rank}º lugar!`,
       lblExactGoal: 'Chegada exata na linha de chegada (volta as casas restantes se passar)',
-      legPit: 'Pit stop', legRain: 'Chuva/Neve', legSpin: 'Rodada', legSafety: 'Safety car', legBreakdown: 'Quebra',
+      legPit: 'Pit stop', legRain: 'Chuva/Neve', legSpin: 'Rodada', legSafety: 'Safety car',
       evPitTitle: 'Pit stop!', evPitBadge: 'Descansa 1 Vez', evPitSoloBadge: '+1 Vez',
       evRainTitle: 'Chuva e neve!', evRainBadge: 'Próximo ½',
       evSpinTitle: 'Rodada e saída de pista!',
       evSafetyTitle: 'Safety car!', evSafetyNoEffect: 'As distâncias só são ajustadas com 3 carros ou mais.',
-      evBreakdownTitle: 'Quebra!', evBreakdownBadge: 'Ordem −2', evBreakdownSkip: 'Descansa 1 Vez', evBreakdownSolo: '+1 Vez',
       rainApplied: (orig, steps) => `Por causa da chuva e da neve, anda ${steps} em vez de ${orig}.`,
       relocateTitle: 'Líder completou a volta!',
       relocateMsg: (name, lap) => `${name} completou a volta ${lap}! As casas de eventos foram reorganizadas.`,
@@ -3360,10 +3347,7 @@
         pit: (n) => `${n} entra nos boxes e descansa uma rodada.`,
         rain: (n) => `Chuva e neve para ${n}. O próximo avanço será pela metade.`,
         spin: (n) => `${n} roda, sai da pista e volta para trás.`,
-        safety: () => 'Safety car! Todos, exceto o líder e o último, ficam com a mesma distância.',
-        breakdown: (n) => `O carro de ${n} quebrou e cai duas posições na ordem de jogo.`,
-        breakdownSkip: (n) => `O carro de ${n} quebrou e descansa uma rodada.`,
-        breakdownSolo: (n) => `O carro de ${n} quebrou. Um turno extra é adicionado.`
+        safety: () => 'Safety car! Todos, exceto o líder e o último, ficam com a mesma distância.'
       }
     },
     ja: {
@@ -3384,12 +3368,11 @@
       soloGoalMsg: (name, turns) => `おめでとうございます！${name} さんが ${turns} 手でゴールしました！`,
       multiGoalMsg: (name, rank) => `おめでとうございます！${name} さんが ${rank} 位でゴールしました！`,
       lblExactGoal: 'ぴったりゴールラインに到着（超えた分だけ後ろへ跳ね返る）',
-      legPit: 'ピットストップ', legRain: '雨・雪', legSpin: 'スピン', legSafety: 'セーフティカー', legBreakdown: 'マシントラブル',
+      legPit: 'ピットストップ', legRain: '雨・雪', legSpin: 'スピン', legSafety: 'セーフティカー',
       evPitTitle: 'ピットストップ！', evPitBadge: '1回休み', evPitSoloBadge: '+1回',
       evRainTitle: '雨・雪！', evRainBadge: '次の移動 ½',
       evSpinTitle: 'スピン・コースアウト！',
       evSafetyTitle: 'セーフティカー出動！', evSafetyNoEffect: '車が3台以上のときだけ間隔が調整されます。',
-      evBreakdownTitle: 'マシントラブル！', evBreakdownBadge: '順番 −2', evBreakdownSkip: '1回休み', evBreakdownSolo: '+1回',
       rainApplied: (orig, steps) => `雨と雪のため、${orig}マスではなく${steps}マスだけ進みます。`,
       relocateTitle: '先頭が1周完了！',
       relocateMsg: (name, lap) => `${name}さんが${lap}周を完了しました！イベントマスが新しく配置されます。`,
@@ -3399,10 +3382,7 @@
         pit: (n) => `${n}さんがピットに入り、1回休みます。`,
         rain: (n) => `${n}さんの前に雨と雪が降ります。次の移動は半分になります。`,
         spin: (n) => `${n}さんがスピンしてコースアウト、後ろへ下がります。`,
-        safety: () => 'セーフティカー出動！先頭と最後尾以外の車が等間隔に並びます。',
-        breakdown: (n) => `${n}さんのマシンが故障し、順番が2人分後ろになります。`,
-        breakdownSkip: (n) => `${n}さんのマシンが故障し、1回休みます。`,
-        breakdownSolo: (n) => `${n}さんのマシンが故障しました。1手追加されます。`
+        safety: () => 'セーフティカー出動！先頭と最後尾以外の車が等間隔に並びます。'
       }
     }
   };
@@ -3484,6 +3464,16 @@
     if (I18N[code].evPhrase) I18N[code].evPhrase.rocket = pack.rocketPhrase;
   });
 
+  // 타임머신 문구 (자동차·스톱워치)
+  const TM_I18N = {
+    ko: { tmAsk: () => '타임머신을 작동할까요? 모든 자동차가 직전에 스톱워치를 누르기 전 자리로 돌아갑니다.', tmRewindDone: '모든 자동차가 이전 자리로 돌아갔습니다!' },
+    en: { tmAsk: () => 'Use the time machine? All cars go back to where they were before the last stopwatch press.', tmRewindDone: 'All cars are back where they were!' },
+    es: { tmAsk: () => '¿Usar la máquina del tiempo? Todos los coches vuelven a donde estaban antes de pulsar el cronómetro.', tmRewindDone: '¡Todos los coches volvieron a su lugar anterior!' },
+    pt: { tmAsk: () => 'Usar a máquina do tempo? Todos os carros voltam para onde estavam antes de apertar o cronômetro.', tmRewindDone: 'Todos os carros voltaram ao lugar anterior!' },
+    ja: { tmAsk: () => 'タイムマシンを使いますか？すべての車が直前にストップウォッチを押す前の場所に戻ります。', tmRewindDone: 'すべての車が元の場所に戻りました！' }
+  };
+  Object.keys(TM_I18N).forEach(code => { if (I18N[code]) Object.assign(I18N[code], TM_I18N[code]); });
+
   var tempLang = 'en';
 
   function t(langCode) {
@@ -3531,7 +3521,7 @@
     setTxt('pickLblRain', L.legRain);
     setTxt('pickLblSpin', L.legSpin);
     setTxt('pickLblSafety', L.legSafety);
-    setTxt('pickLblBreakdown', L.legBreakdown);
+    setTxt('pickLblTimeMachine', L.legTimeMachine);
     setTxt('pickLblRocket', L.legRocket);
     setTxt('lblCircuit', L.lblCircuit);
     setTxt('lblLaps', L.lblLaps);
@@ -3943,7 +3933,7 @@
     { id: 'pink',   body: '#ff4fa3', dark: '#8a0f4f' }
   ]
 
-  const EVENT_CYCLE_ICONS = ['🔧', '🌧️', '🌀', '🚨', '💥', '🚀'];
+  const EVENT_CYCLE_ICONS = ['🔧', '🌧️', '🌀', '🚨', '🚀', '⏳'];
   const ROLL_DICE_ICON = '🎲';
   let eventCycleTimer = null;
   let eventCycleIdx = 0;
@@ -3975,11 +3965,11 @@
     rain: 'evCountRain',
     spin: 'evCountSpin',
     safety: 'evCountSafety',
-    breakdown: 'evCountBreakdown',
-    rocket: 'evCountRocket'
+    rocket: 'evCountRocket',
+    timemachine: 'evCountTimeMachine'
   };
 
-  let prevEventCounts = { pit: 1, rain: 1, spin: 1, safety: 1, breakdown: 1, rocket: 1 };
+  let prevEventCounts = { pit: 1, rain: 1, spin: 1, safety: 1, rocket: 1, timemachine: 1 };
 
   // 전체 최대(maxAllowed)까지 이벤트별 상한(무료/유료)을 지키며 랜덤 분배
   function buildRandomEventsUpToMax(maxAllowed, size) {
@@ -4007,8 +3997,8 @@
       rain: 1,
       spin: 1,
       safety: 1,
-      breakdown: 1,
-      rocket: 1
+      rocket: 1,
+      timemachine: isProUser() ? 1 : 0
     }, size, null);
     syncAllEventSelects(size, resetCounts);
     updateEventCountText(tempLang);
@@ -4857,7 +4847,7 @@
   }
 
   // 이벤트 종류: 피트스톱, 눈/비, 스핀, 세이프티카, 차량 고장
-  const EVENT_KEYS = ['pit', 'rain', 'spin', 'safety', 'breakdown', 'rocket'];
+  const EVENT_KEYS = ['pit', 'rain', 'spin', 'safety', 'rocket', 'timemachine'];
 
   // 유료 버전 = 광고 제거 구매와 같은 키 사용
   // ★ 테스트용: true = 항상 유료 버전으로 동작 / 출시 전 반드시 false로 되돌릴 것
@@ -4870,14 +4860,16 @@
   function getEventPaidCap(type, size) {
     if (!EVENT_KEYS.includes(type)) return 0;
     const max = getMaxEventsForBoardSize(size);
+    if (type === 'timemachine') return Math.min(3, max);
     return type === 'rocket' ? Math.min(5, max) : max;
   }
 
   // 현재 사용자(무료/유료)가 실제로 선택할 수 있는 이벤트별 최대 개수
   function getEventCapForBoard(type, size) {
-    // 지금은 무료/유료 차이 없음 (필요 시 isProUser()로 제한 가능). 로켓 엔진은 최대 5개
+    // 로켓 엔진은 최대 5개, 타임머신은 유료 전용 최대 3개 (무료는 0, 🔒 표시)
     if (!EVENT_KEYS.includes(type)) return 0;
     const max = getMaxEventsForBoardSize(size);
+    if (type === 'timemachine') return isProUser() ? Math.min(3, max) : 0;
     return type === 'rocket' ? Math.min(5, max) : max;
   }
 
@@ -5907,7 +5899,7 @@
 
   let config = {
     lang: initialLang, playerMode: '2', boardSize: 14, circuit: 0, laps: 3,
-    eventCounts: { pit: 1, rain: 1, spin: 1, safety: 1, breakdown: 1, rocket: 1 },
+    eventCounts: { pit: 1, rain: 1, spin: 1, safety: 1, rocket: 1, timemachine: 1 },
     eventCount: 5,
     mathMode: 'add',
     gugudanDans: [],
@@ -6032,7 +6024,7 @@
     document.getElementById('lapsSelect').value = String(config.laps || 3);
     document.getElementById('boardSizeSelect').value = config.boardSize;
 
-    const baseCounts = config.eventCounts || { pit: 1, rain: 1, spin: 1, safety: 1, breakdown: 1, rocket: 1 };
+    const baseCounts = config.eventCounts || { pit: 1, rain: 1, spin: 1, safety: 1, rocket: 1, timemachine: 1 };
     syncAllEventSelects(config.boardSize, reduceEventCountsToMax(baseCounts, config.boardSize, null));
     onBoardSizeChange(tempLang);
     document.getElementById('mathModeSelect').value = config.mathMode;
@@ -7412,21 +7404,6 @@
     await driveCars(active.filter(x => targets.has(x.id)).map(x => ({ p: x, to: targets.get(x.id) })), { sound: 'engine' });
   }
 
-  // 차량 고장: 플레이 순서에서 (남은 차 기준) 2명 뒤로 밀린 뒤 그 순서로 고정
-  function applyBreakdownOrder(p) {
-    const n = players.length;
-    const i = players.indexOf(p);
-    if (i < 0 || n < 3) return false;
-    const rest = [];
-    for (let k = 1; k < n; k++) rest.push(players[(i + k) % n]);
-    let cnt = 0, insertAt = rest.length;
-    for (let k = 0; k < rest.length; k++) {
-      if (!rest[k].rank) { cnt++; if (cnt === 2) { insertAt = k + 1; break; } }
-    }
-    players = rest.slice(0, insertAt).concat([p], rest.slice(insertAt));
-    currentTurnIdx = players.length - 1; // 다음 차례 = 원래 p 다음 사람
-    return true;
-  }
 
   // 로켓 이동 칸 수: 보드 크기 x 기준으로 x-1, x, x+1 중 하나를 랜덤 선택
   function rollRocketStepForBoard(size) {
@@ -7440,12 +7417,12 @@
     eventsMap = {};
     const lapCells = getLapCells();
     const maxAllowed = getMaxEventsForBoardSize(lapCells);
-    const counts = reduceEventCountsToMax(config.eventCounts || { pit: 1, rain: 1, spin: 1, safety: 1, breakdown: 1, rocket: 1 }, lapCells, null);
+    const counts = reduceEventCountsToMax(config.eventCounts || { pit: 1, rain: 1, spin: 1, safety: 1, rocket: 1, timemachine: 1 }, lapCells, null);
 
     const pool = [];
     EVENT_KEYS.forEach(type => {
-      // 혼자 기록 도전에는 세이프티카·차량 고장을 배치하지 않음
-      if ((type === 'safety' || type === 'breakdown') && config.playerMode === 'solo_free') return;
+      // 혼자 기록 도전에는 세이프티카·타임머신을 배치하지 않음
+      if ((type === 'safety' || type === 'timemachine') && config.playerMode === 'solo_free') return;
       const cnt = Math.max(0, parseInt(counts[type], 10) || 0);
       for (let k = 0; k < cnt; k++) pool.push(type);
     });
@@ -7538,7 +7515,7 @@
     const dims = syncSquareBoardSize();
     const lapCells = getLapCells();
     trackGeom = computeTrackGeometry(dims.W, dims.H, parseInt(config.circuit, 10) || 0, lapCells);
-    const iconMap = { pit: '🔧', rain: '🌧️', spin: '🌀', safety: '🚨', breakdown: '💥', rocket: '🚀' };
+    const iconMap = { pit: '🔧', rain: '🌧️', spin: '🌀', safety: '🚨', rocket: '🚀', timemachine: '⏳' };
 
     let html = drawTrackSVG(trackGeom, {});
     trackGeom.cells.forEach((c, i) => {
@@ -8180,6 +8157,7 @@
     p.turns = (p.turns || 0) + 1;
     p.trail = [{ pos: p.pos }];
     p.trailOasis = false;
+    p.trailRain = false;
     turnPhase = 'SPIN';
     renderPlayers();
     updateTurnUI();
@@ -9118,7 +9096,7 @@
       // 피트스톱: 1회 쉼 (혼자 모드는 +1턴)
       const phrase = getEventPhrase('pit', p.name);
       if (solo) p.turns = (p.turns || 0) + 1;
-      else p.skip = true;
+      else { p.skip = true; p.trailOasis = true; }
       renderPlayers(); sfxBad();
       announce(phrase, true, false);
       showBigPopup('🔧', L.evPitTitle, solo ? L.evPitSoloBadge : L.evPitBadge, phrase, 2500, () => nextTurn());
@@ -9126,6 +9104,7 @@
       // 눈/비: 다음 1회 이동은 절반 (반올림)
       const phrase = getEventPhrase('rain', p.name);
       p.rainNext = true;
+      p.trailRain = true;
       renderPlayers(); sfxBad();
       announce(phrase, true, false);
       showBigPopup('🌧️', L.evRainTitle, L.evRainBadge, phrase, 2500, () => nextTurn());
@@ -9156,34 +9135,9 @@
         await sleep(300);
         nextTurn();
       });
-    } else if (ev.type === 'breakdown') {
-      // 차량 고장: 순서 2명 뒤로 (남은 차 3대 미만이면 1회 쉼, 혼자면 +1턴)
-      const activeCount = players.filter(x => !x.rank).length;
-      sfxBad();
-      if (solo) {
-        p.turns = (p.turns || 0) + 1;
-        renderPlayers();
-        const phrase = getEventPhrase('breakdownSolo', p.name);
-        announce(phrase, true, false);
-        showBigPopup('💥', L.evBreakdownTitle, L.evBreakdownSolo, phrase, 2500, () => nextTurn());
-        return;
-      }
-      if (activeCount < 3) {
-        p.skip = true;
-        renderPlayers();
-        const phrase = getEventPhrase('breakdownSkip', p.name);
-        announce(phrase, true, false);
-        showBigPopup('💥', L.evBreakdownTitle, L.evBreakdownSkip, phrase, 2500, () => nextTurn());
-        return;
-      }
-      applyBreakdownOrder(p);
-      renderPlayers();
-      // 팝업 동안은 고장 난 차를 계속 강조 표시
-      const chips = document.querySelectorAll('#playersBar .player-chip');
-      chips.forEach((ch, ci) => ch.classList.toggle('active', players[ci] === p));
-      const phrase = getEventPhrase('breakdown', p.name);
-      announce(phrase, true, false);
-      showBigPopup('💥', L.evBreakdownTitle, L.evBreakdownBadge, phrase, 2500, () => nextTurn());
+    } else if (ev.type === 'timemachine') {
+      // 타임머신: [실행]/[안 함] 선택 → 모든 차가 직전 스톱워치를 누르기 전 자리로 되감기
+      await handleTimeMachineEvent(p, sessionAtStart);
     } else if (ev.type === 'rocket') {
       // 로켓 엔진: 3~5칸 앞으로 날아서 이동
       const steps = Math.min(randInt(3, 5), Math.max(0, goal - p.pos));
@@ -9215,6 +9169,7 @@
     players.forEach(pl => {
       pl.trail = [{ pos: pl.pos }];
       pl.trailOasis = false;
+      pl.trailRain = false;
     });
   }
 
@@ -9364,11 +9319,19 @@
     renderPlayers();
 
     const grid = document.getElementById('boardGrid');
-    const gridWidth = grid ? (grid.clientWidth || 320) : 320;
-    const cellPx = gridWidth / config.boardSize;
-    const tokenSize = Math.round(cellPx * 0.92);
-    const rocketFontPx = Math.max(24, Math.round(cellPx * 0.85));
+    const avgCw = (trackGeom && trackGeom.cells.length)
+      ? trackGeom.cells.reduce((sum, c) => sum + (c.cw || 24), 0) / trackGeom.cells.length
+      : 24;
+    const cellPx = avgCw;
+    const tokenSize = Math.round(avgCw * 1.5);
+    const rocketFontPx = Math.max(26, Math.round(avgCw * 1.5));
     const UNIT = { hop: 1, storm: 1, rocket: 5 };
+    // 트랙 위 진행 칸 → 화면 좌표 (곡선을 따라 되감기)
+    const trackViewport = (posF) => {
+      const pose = trackPoseAtPos(posF);
+      const r = grid ? grid.getBoundingClientRect() : { left: 0, top: 0 };
+      return pose ? { x: r.left + pose.x, y: r.top + pose.y, angle: pose.angle } : null;
+    };
 
     const plans = rewinders.map(x => {
       const legs = [];
@@ -9387,7 +9350,7 @@
           const lift = Math.max(36, Math.min(115, dist * 0.32 + 28));
           ctrl = { x: (a.x + b.x) * 0.5, y: Math.min(a.y, b.y) - lift };
         }
-        legs.push({ a, b, mode, units, ctrl });
+        legs.push({ a, b, mode, units, ctrl, fromPos: fromCell, toPos: toCell });
       }
       const totalUnits = legs.reduce((sum, l) => sum + l.units, 0) || 1;
       const flyer = document.createElement('div');
@@ -9436,11 +9399,14 @@
             shipAngle = (Math.atan2(ty, tx) * 180) / Math.PI + 38;
             scale = 1 + 0.3 * Math.sin(Math.PI * u);
           } else {
-            cx = leg.a.x + (leg.b.x - leg.a.x) * u;
-            cy = leg.a.y + (leg.b.y - leg.a.y) * u;
-            if (leg.mode === 'hop') cy -= Math.sin(Math.PI * u) * cellPx * 0.3;
-            else if (leg.mode === 'swap') cy -= Math.sin(Math.PI * u) * cellPx * 0.2;
-            else if (leg.mode === 'storm') camelRot = -360 * u;
+            const tv = trackViewport(leg.fromPos + (leg.toPos - leg.fromPos) * u);
+            if (tv) {
+              cx = tv.x; cy = tv.y;
+              camelRot = tv.angle + (leg.mode === 'storm' ? -360 * u : 0);
+            } else {
+              cx = leg.a.x + (leg.b.x - leg.a.x) * u;
+              cy = leg.a.y + (leg.b.y - leg.a.y) * u;
+            }
           }
           pl.flyer.style.left = `${cx}px`;
           pl.flyer.style.top = `${cy}px`;
@@ -9468,6 +9434,7 @@
       x.pos = x.trail[0].pos;
       x.arrivalOrder = arrivalCounter++;
       if (x.trailOasis && x.skip) x.skip = false;
+      if (x.trailRain && x.rainNext) x.rainNext = false;
       x.tmRewinding = false;
     });
     resetAllTrails();
