@@ -3242,7 +3242,7 @@
         pit: (n) => `${n} 님이 피트에 들어가 한 번 쉽니다.`,
         rain: (n) => `${n} 님 앞에 눈비가 내립니다. 다음 이동은 절반만 갑니다.`,
         spin: (n) => `${n} 님이 스핀하며 코스를 벗어났습니다. 뒤로 밀립니다.`,
-        safety: () => '세이프티카 출동! 선두와 꼴찌를 빼고 모든 차의 간격이 같아집니다.'
+        safety: () => '세이프티카 출동! 모든 차가 선두 뒤로 같은 간격으로 줄을 섭니다. 뒤처진 차는 앞으로 당겨집니다.'
       }
     },
     en: {
@@ -3277,7 +3277,7 @@
         pit: (n) => `${n} pits and sits out one turn.`,
         rain: (n) => `Rain and snow hit ${n}. The next move is halved.`,
         spin: (n) => `${n} spins off the track and drops back.`,
-        safety: () => 'Safety car! Everyone except the leader and the last car is evenly spaced.'
+        safety: () => 'Safety car! All cars line up behind the leader at equal gaps. Cars at the back get pulled forward.'
       }
     },
     es: {
@@ -3312,7 +3312,7 @@
         pit: (n) => `${n} entra en boxes y descansa un turno.`,
         rain: (n) => `Lluvia y nieve para ${n}. El próximo avance será la mitad.`,
         spin: (n) => `${n} hace un trompo, se sale de la pista y retrocede.`,
-        safety: () => '¡Safety car! Todos menos el líder y el último quedan a la misma distancia.'
+        safety: () => '¡Safety car! Todos se alinean detrás del líder a la misma distancia. Los de atrás avanzan.'
       }
     },
     pt: {
@@ -3347,7 +3347,7 @@
         pit: (n) => `${n} entra nos boxes e descansa uma rodada.`,
         rain: (n) => `Chuva e neve para ${n}. O próximo avanço será pela metade.`,
         spin: (n) => `${n} roda, sai da pista e volta para trás.`,
-        safety: () => 'Safety car! Todos, exceto o líder e o último, ficam com a mesma distância.'
+        safety: () => 'Safety car! Todos se alinham atrás do líder com a mesma distância. Os de trás avançam.'
       }
     },
     ja: {
@@ -3382,7 +3382,7 @@
         pit: (n) => `${n}さんがピットに入り、1回休みます。`,
         rain: (n) => `${n}さんの前に雨と雪が降ります。次の移動は半分になります。`,
         spin: (n) => `${n}さんがスピンしてコースアウト、後ろへ下がります。`,
-        safety: () => 'セーフティカー出動！先頭と最後尾以外の車が等間隔に並びます。'
+        safety: () => 'セーフティカー出動！全車が先頭の後ろに等間隔で並びます。後ろの車は前に引き寄せられます。'
       }
     }
   };
@@ -7451,15 +7451,18 @@
     return { steps, rained: false, orig: steps };
   }
 
-  // 세이프티카: 1등·꼴찌는 그대로, 나머지는 등간격으로
+  // 세이프티카: 1등은 그대로, 1등부터 같은 간격 g로 줄 세움
+  //  g = (1등 − 꼴찌) ÷ (차 수 − 1)의 몫. 나머지가 있으면 꼴찌를 그만큼 앞으로 당김 (꼴찌는 뒤로 밀리지 않음)
+  //  g = 0 (칸이 모자람)이면 모두 1등 칸으로 모임
   async function runSafetyCar(sessionAtStart) {
-    // 피트에 있는 차는 그대로 두고, 트랙 위 차들만 등간격으로
+    // 피트에 있는 차는 그대로 두고, 트랙 위 차들만
     const active = players.filter(x => !x.rank && !x.inPit).sort((a, b) => b.pos - a.pos);
     const n = active.length;
     if (n < 3) return;
     const top = active[0].pos, bot = active[n - 1].pos;
+    const gap = Math.floor((top - bot) / (n - 1));
     const targets = new Map();
-    for (let i = 1; i < n - 1; i++) targets.set(active[i].id, Math.round(top - (top - bot) * i / (n - 1)));
+    for (let i = 1; i < n; i++) targets.set(active[i].id, top - gap * i);
     if (sessionAtStart !== gameSessionId) return;
     await driveCars(active.filter(x => targets.has(x.id)).map(x => ({ p: x, to: targets.get(x.id) })), { sound: 'engine' });
   }
@@ -9302,7 +9305,7 @@
         executeMovement(actualSignedStep, true, 'storm', chainDepth, originCell);
       });
     } else if (ev.type === 'safety') {
-      // 세이프티카: 1등·꼴찌 고정, 나머지 등간격
+      // 세이프티카: 1등 고정, 같은 간격으로 줄 세움 (꼴찌는 당겨질 수 있음)
       const activeCount = players.filter(x => !x.rank && !x.inPit).length;
       const phrase = getEventPhrase('safety', p.name);
       if (activeCount < 3) {
