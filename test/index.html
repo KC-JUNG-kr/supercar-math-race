@@ -1880,6 +1880,14 @@
     .pit-car { transition: left 0.45s ease, top 0.45s ease; }
     .drive-car-rot { display: flex; align-items: center; justify-content: center; transform-origin: center center; filter: drop-shadow(0 3px 3px rgba(0,0,0,0.6)); will-change: transform; }
 
+    /* ===== 잠긴 서킷 미리보기 표시 ===== */
+    .circuit-lock-badge {
+      position: absolute; top: 8px; right: 8px; z-index: 2;
+      padding: 4px 10px; border-radius: 999px;
+      background: rgba(7,8,11,0.82); color: #ffd54a; border: 1.5px solid #ffd54a;
+      font-size: 14px; font-weight: 900; letter-spacing: 0.5px; pointer-events: none;
+    }
+
   </style>
 </head>
 <body>
@@ -3243,7 +3251,7 @@
         pit: (n) => `${n} 님이 피트에 들어가 한 번 쉽니다.`,
         rain: (n) => `${n} 님 앞에 눈비가 내립니다. 다음 이동은 절반만 갑니다.`,
         spin: (n) => `${n} 님이 스핀하며 코스를 벗어났습니다. 뒤로 밀립니다.`,
-        safety: () => '세이프티카 출동! 모든 차가 선두 뒤로 같은 간격으로 줄을 섭니다. 뒤처진 차는 앞으로 당겨집니다.'
+        safety: () => '세이프티카 출동! 모든 차가 선두 바로 뒤로 빈칸 없이 줄을 섭니다. 뒤처진 차는 앞으로 당겨집니다.'
       }
     },
     en: {
@@ -3278,7 +3286,7 @@
         pit: (n) => `${n} pits and sits out one turn.`,
         rain: (n) => `Rain and snow hit ${n}. The next move is halved.`,
         spin: (n) => `${n} spins off the track and drops back.`,
-        safety: () => 'Safety car! All cars line up behind the leader at equal gaps. Cars at the back get pulled forward.'
+        safety: () => 'Safety car! All cars line up right behind the leader with no gaps. Cars at the back get pulled forward.'
       }
     },
     es: {
@@ -3313,7 +3321,7 @@
         pit: (n) => `${n} entra en boxes y descansa un turno.`,
         rain: (n) => `Lluvia y nieve para ${n}. El próximo avance será la mitad.`,
         spin: (n) => `${n} hace un trompo, se sale de la pista y retrocede.`,
-        safety: () => '¡Safety car! Todos se alinean detrás del líder a la misma distancia. Los de atrás avanzan.'
+        safety: () => '¡Safety car! Todos se alinean justo detrás del líder, sin huecos. Los de atrás avanzan.'
       }
     },
     pt: {
@@ -3348,7 +3356,7 @@
         pit: (n) => `${n} entra nos boxes e descansa uma rodada.`,
         rain: (n) => `Chuva e neve para ${n}. O próximo avanço será pela metade.`,
         spin: (n) => `${n} roda, sai da pista e volta para trás.`,
-        safety: () => 'Safety car! Todos se alinham atrás do líder com a mesma distância. Os de trás avançam.'
+        safety: () => 'Safety car! Todos se alinham logo atrás do líder, sem espaços. Os de trás avançam.'
       }
     },
     ja: {
@@ -3383,7 +3391,7 @@
         pit: (n) => `${n}さんがピットに入り、1回休みます。`,
         rain: (n) => `${n}さんの前に雨と雪が降ります。次の移動は半分になります。`,
         spin: (n) => `${n}さんがスピンしてコースアウト、後ろへ下がります。`,
-        safety: () => 'セーフティカー出動！全車が先頭の後ろに等間隔で並びます。後ろの車は前に引き寄せられます。'
+        safety: () => 'セーフティカー出動！全車が先頭のすぐ後ろに隙間なく並びます。後ろの車は前に引き寄せられます。'
       }
     }
   };
@@ -3474,6 +3482,16 @@
     ja: { tmAsk: () => 'タイムマシンを使いますか？すべての車が直前にストップウォッチを押す前の場所に戻ります。', tmRewindDone: 'すべての車が元の場所に戻りました！' }
   };
   Object.keys(TM_I18N).forEach(code => { if (I18N[code]) Object.assign(I18N[code], TM_I18N[code]); });
+
+  // 유료 서킷 잠금 문구
+  const LOCK_I18N = {
+    ko: { circuitLockedBadge: '유료', circuitLockedTitle: '유료 버전 서킷', circuitLockedMsg: '이 서킷은 유료 버전에서 열립니다. 지금은 미리보기만 볼 수 있어요.' },
+    en: { circuitLockedBadge: 'PRO', circuitLockedTitle: 'Premium Circuit', circuitLockedMsg: 'This circuit unlocks in the premium version. For now you can only preview it.' },
+    es: { circuitLockedBadge: 'PRO', circuitLockedTitle: 'Circuito premium', circuitLockedMsg: 'Este circuito se desbloquea en la versión premium. Por ahora solo puedes verlo.' },
+    pt: { circuitLockedBadge: 'PRO', circuitLockedTitle: 'Circuito premium', circuitLockedMsg: 'Este circuito é liberado na versão premium. Por enquanto você só pode ver a prévia.' },
+    ja: { circuitLockedBadge: 'PRO', circuitLockedTitle: 'プレミアムサーキット', circuitLockedMsg: 'このサーキットはプレミアム版で使えます。今はプレビューだけ見られます。' }
+  };
+  Object.keys(LOCK_I18N).forEach(code => { if (I18N[code]) Object.assign(I18N[code], LOCK_I18N[code]); });
 
   var tempLang = 'en';
 
@@ -4854,6 +4872,8 @@
   // ★ 테스트용: true = 항상 유료 버전으로 동작 / 출시 전 반드시 false로 되돌릴 것
   const TEST_FORCE_PRO = true;
   function isProUser() {
+    // 테스트용: 주소 끝에 ?free=1 을 붙이면 무료 사용자 화면으로 확인 가능
+    try { if (new URLSearchParams(location.search).get('free') === '1') return false; } catch (e) {}
     return TEST_FORCE_PRO || isNoAdsUser();
   }
 
@@ -6818,6 +6838,15 @@
     settingsOpenedFromPodium = false;
     syncSettingsCancelButtonVisibility();
     ensurePenaltyControl();
+    {
+      const cSelLock = document.getElementById('circuitSelect');
+      const lockIdx = cSelLock ? parseInt(cSelLock.value, 10) : NaN;
+      if (Number.isFinite(lockIdx) && isCircuitLocked(lockIdx)) {
+        const Lk = t(tempLang);
+        showBigPopup('🔒', Lk.circuitLockedTitle, '', Lk.circuitLockedMsg, 2600, null);
+        return;
+      }
+    }
     const prevLang = config.lang;
     config.lang = document.getElementById('languageSelect').value;
     if (config.lang !== prevLang) saveUserLang(config.lang);
@@ -7056,6 +7085,13 @@
   const TRACK_TILT = 40 * Math.PI / 180; // 기울기 (입체 효과)
   const TRACK_CAM_D = 3.6;         // 카메라 거리 (멀수록 원근이 약해져 트랙이 커짐)
   const TRACK_PLATE = 1.0;        // 잔디 판 크기
+  // 설정 화면 서킷 순서 (CIRCUITS 키 기준)와 유료 전용 서킷
+  const CIRCUIT_ORDER = ['g', 'n', 'd', 'a', 'r', 's', 'j', 't', 'ya'];
+  const PRO_CIRCUIT_KEYS = ['r', 's', 'j', 't', 'ya'];
+  function isCircuitLocked(idx) {
+    const c = CIRCUITS[idx];
+    return !!c && PRO_CIRCUIT_KEYS.includes(c.key) && !isProUser();
+  }
   let trackGeom = null;
   let trackSvgSeq = 0;
   let leaderLapsDone = 0;
@@ -7333,6 +7369,79 @@
       spots.push(sc);
     });
     spots.forEach((sc, i) => stand(sc, total * 0.045, -g.inSignAt(sc), 1 + i * 2));
+
+    // ----- 축제 장식(서커스 텐트·텐트)과 구급차·경찰차·소방차: 트랙 밖 빈 잔디 자동 배치 -----
+    {
+      const plateB = g.plate;
+      const nearestTrack = (x, y) => {
+        let best = 1e9;
+        for (let i = 0; i < n; i += 3) { const dx = flat[i].x - x, dy = flat[i].y - y; const d = dx * dx + dy * dy; if (d < best) best = d; }
+        return Math.sqrt(best);
+      };
+      // 관중석·피트 주변은 비워 둠
+      const avoid = [];
+      spots.forEach(sc => { const c = at(sc); const sg = -g.inSignAt(sc); avoid.push({ x: c.x - c.ty * hw * 2.7 * sg, y: c.y + c.tx * hw * 2.7 * sg }); });
+      g.pit.zone.forEach(z => { const c = at(s0 + z.offS); avoid.push({ x: c.x - c.ty * hw * 3 * g.pit.sign, y: c.y + c.tx * hw * 3 * g.pit.sign }); });
+      const farFrom = (list, x, y, d) => list.every(q => Math.hypot(q.x - x, q.y - y) >= d);
+      const inPlate = (x, y, m) => x > plateB.x0 + m && x < plateB.x1 - m && y > plateB.y0 + m && y < plateB.y1 - m;
+      const unitPx = (P(0.01, 0).x - P(0, 0).x) * 100;
+      const decos = [];
+
+      // 텐트: 넓은 빈 곳부터 (멀리 떨어진 곳 우선), 서로 떨어지게 최대 4개
+      const cands = [];
+      for (let x = plateB.x0 + 0.04; x < plateB.x1 - 0.03; x += 0.03) {
+        for (let y = plateB.y0 + 0.05; y < plateB.y1 - 0.03; y += 0.03) {
+          const d = nearestTrack(x, y);
+          if (d > hw * 3.2 && farFrom(avoid, x, y, 0.11)) cands.push({ x, y, d });
+        }
+      }
+      cands.sort((a, b) => b.d - a.d);
+      const tents = [];
+      for (const c of cands) {
+        if (tents.length >= 4) break;
+        if (farFrom(tents, c.x, c.y, 0.17)) tents.push(c);
+      }
+      const tentIcons = ['🎪', '⛺', '🎪', '🎡'];
+      tents.forEach((c, i) => decos.push({ x: c.x, y: c.y, icon: tentIcons[i % tentIcons.length], size: c.d > hw * 4.5 ? 0.085 : 0.065 }));
+
+      // 구급차·경찰차·소방차: 많이 꺾이는 코너 바깥쪽 (출발 직선·관중석과 떨어진 곳)
+      const turn = [];
+      for (let i = 0; i < n; i += 2) {
+        const a1 = tan[(i - 8 + n) % n], a2 = tan[(i + 8) % n];
+        const cross = a1.x * a2.y - a1.y * a2.x, dot = a1.x * a2.x + a1.y * a2.y;
+        turn.push({ i, ang: Math.abs(Math.atan2(cross, dot)) });
+      }
+      turn.sort((a, b) => b.ang - a.ang);
+      const cumS = [0];
+      for (let i = 1; i < n; i++) cumS.push(cumS[i - 1] + Math.hypot(flat[i].x - flat[i - 1].x, flat[i].y - flat[i - 1].y));
+      const arcD = (a, b) => { const d = Math.abs(((a - b) % total + total) % total); return Math.min(d, total - d); };
+      const vehicles = [];
+      for (const tp of turn) {
+        if (vehicles.length >= 3 || tp.ang < 0.3) break;
+        const sHere = cumS[tp.i];
+        if (arcD(sHere, s0) < total * 0.12) continue;
+        if (vehicles.some(v => arcD(v.s, sHere) < total * 0.1)) continue;
+        const c = flat[tp.i], tt = tan[tp.i];
+        let best = null;
+        [1, -1].forEach(sg => {
+          const x = c.x - tt.y * hw * 2.9 * sg, y = c.y + tt.x * hw * 2.9 * sg;
+          const d = nearestTrack(x, y);
+          if (d > hw * 2.3 && inPlate(x, y, 0.015) && farFrom(avoid, x, y, 0.08) && farFrom(tents, x, y, 0.09) && (!best || d > best.d)) best = { x, y, d };
+        });
+        if (best) vehicles.push({ ...best, s: sHere });
+      }
+      vehicles.sort((a, b) => arcD(a.s, s0) - arcD(b.s, s0)); // 출발선에 가까운 곳부터 구급차
+      const vehicleIcons = ['🚑', '🚓', '🚒'];
+      vehicles.forEach((v, i) => decos.push({ x: v.x, y: v.y, icon: vehicleIcons[i], size: 0.06 }));
+
+      // 먼 것부터 그려서 가까운 것이 위로
+      decos.sort((a, b) => a.y - b.y).forEach(dc => {
+        const pp = P(dc.x, dc.y);
+        const fs = Math.max(9, dc.size * unitPx * pp.sc);
+        svg += `<ellipse cx="${pp.x.toFixed(1)}" cy="${(pp.y + fs * 0.42).toFixed(1)}" rx="${(fs * 0.45).toFixed(1)}" ry="${(fs * 0.13).toFixed(1)}" fill="#000" opacity="0.28"/>`;
+        svg += `<text x="${pp.x.toFixed(1)}" y="${pp.y.toFixed(1)}" font-size="${fs.toFixed(1)}" text-anchor="middle" dominant-baseline="central">${dc.icon}</text>`;
+      });
+    }
     // 출발/결승선 (체커)
     const sLine = s0 - g.spacing * 0.5;
     const a1 = off(sLine, hw), a2 = off(sLine, -hw);
@@ -7374,10 +7483,14 @@
     if (cSel) {
       const cur = cSel.value !== '' ? cSel.value : String(config.circuit || 0);
       cSel.innerHTML = '';
-      CIRCUITS.forEach((c, i) => {
+      CIRCUIT_ORDER.forEach(key => {
+        const i = CIRCUITS.findIndex(c => c.key === key);
+        if (i < 0) return;
         const o = document.createElement('option');
         o.value = String(i);
-        o.textContent = (L.circuitNames && L.circuitNames[i]) || c.key;
+        const name = (L.circuitNames && L.circuitNames[i]) || CIRCUITS[i].key;
+        // 잠긴 서킷도 고를 수는 있음 (미리보기용). 시작할 때만 막음
+        o.textContent = isCircuitLocked(i) ? `🔒 ${name}` : name;
         cSel.appendChild(o);
       });
       cSel.value = cur;
@@ -7416,6 +7529,10 @@
     const cellsN = bSel ? (parseInt(bSel.value, 10) || 14) : 14;
     const g = computeTrackGeometry(360, 190, idx, cellsN);
     box.innerHTML = drawTrackSVG(g, { cellDots: true });
+    if (isCircuitLocked(idx)) {
+      const L = t(tempLang);
+      box.insertAdjacentHTML('beforeend', `<div class="circuit-lock-badge">🔒 ${L.circuitLockedBadge || 'PRO'}</div>`);
+    }
   }
 
   function onCircuitChange() {
@@ -7454,18 +7571,23 @@
     return { steps, rained: false, orig: steps };
   }
 
-  // 세이프티카: 1등은 그대로, 1등부터 같은 간격 g로 줄 세움
-  //  g = (1등 − 꼴찌) ÷ (차 수 − 1)의 몫. 나머지가 있으면 꼴찌를 그만큼 앞으로 당김 (꼴찌는 뒤로 밀리지 않음)
-  //  g = 0 (칸이 모자람)이면 모두 1등 칸으로 모임
+  // 세이프티카: 1등은 그대로, 나머지는 1등 뒤로 빈칸 없이 줄 세움 (멀리 있는 차일수록 크게 당겨짐)
+  //  이미 붙어 있는 차들은 같은 칸에 2대 이상 그대로 있을 수 있음
   async function runSafetyCar(sessionAtStart) {
     // 피트에 있는 차는 그대로 두고, 트랙 위 차들만
     const active = players.filter(x => !x.rank && !x.inPit).sort((a, b) => b.pos - a.pos);
     const n = active.length;
     if (n < 3) return;
     const top = active[0].pos, bot = active[n - 1].pos;
-    const gap = Math.floor((top - bot) / (n - 1));
+    // 앞차부터 차례로: 앞차와 같은 칸이거나 바로 뒤 칸이면 그대로, 더 떨어져 있으면 앞차 바로 뒤 칸으로 당김
+    //  → 빈칸이 없어지고, 어떤 차도 뒤로 밀리지 않음 (원래 같은 칸에 있던 차들은 같은 칸 유지)
     const targets = new Map();
-    for (let i = 1; i < n; i++) targets.set(active[i].id, top - gap * i);
+    let ahead = top;
+    for (let i = 1; i < n; i++) {
+      const tg = Math.max(active[i].pos, ahead - 1);
+      targets.set(active[i].id, tg);
+      ahead = tg;
+    }
     if (sessionAtStart !== gameSessionId) return;
     await driveCars(active.filter(x => targets.has(x.id)).map(x => ({ p: x, to: targets.get(x.id) })), { sound: 'engine' });
   }
