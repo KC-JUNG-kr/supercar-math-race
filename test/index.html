@@ -1877,6 +1877,7 @@
 
     /* ===== 연속 주행용 자동차 ===== */
     .drive-car { position: absolute; left: 0; top: 0; transform: translate(-50%, -50%); pointer-events: none; will-change: left, top; }
+    .pit-car { transition: left 0.45s ease, top 0.45s ease; }
     .drive-car-rot { display: flex; align-items: center; justify-content: center; transform-origin: center center; filter: drop-shadow(0 3px 3px rgba(0,0,0,0.6)); will-change: transform; }
 
   </style>
@@ -3222,7 +3223,7 @@
       cellUnit: (n) => `${n}칸`,
       circuitNames: ['ㄱ서킷', 'ㄴ서킷', 'ㄷ서킷', 'ㄹ서킷', 'ㅅ서킷', 'ㅈ서킷', 'ㅏ서킷', 'ㅑ서킷', 'ㅌ서킷'],
       defaultAIName: '레이스봇',
-      camelColors: ['실버', '오렌지', '옐로', '레드', '화이트', '핑크'],
+      camelColors: ['네온그린', '오렌지', '옐로', '레드', '화이트', '핑크'],
       colorTitle: '자동차 색상 변경',
       soloPos: (prog, turns) => `${prog} · ${turns}턴`,
       soloGoalMsg: (name, turns) => `축하합니다! ${name} 님이 ${turns}턴 만에 결승선을 통과했습니다!`,
@@ -3257,7 +3258,7 @@
       cellUnit: (n) => `${n} spaces`,
       circuitNames: ['ㄱ Circuit', 'ㄴ Circuit', 'ㄷ Circuit', 'ㄹ Circuit', 'ㅅ Circuit', 'ㅈ Circuit', 'ㅏ Circuit', 'ㅑ Circuit', 'ㅌ Circuit'],
       defaultAIName: 'RaceBot',
-      camelColors: ['Silver', 'Orange', 'Yellow', 'Red', 'White', 'Pink'],
+      camelColors: ['Neon Green', 'Orange', 'Yellow', 'Red', 'White', 'Pink'],
       colorTitle: 'Change car color',
       soloPos: (prog, turns) => `${prog} · ${turns}T`,
       soloGoalMsg: (name, turns) => `Congratulations! ${name} crossed the finish line in ${turns} turns!`,
@@ -3292,7 +3293,7 @@
       cellUnit: (n) => `${n} casillas`,
       circuitNames: ['Circuito ㄱ', 'Circuito ㄴ', 'Circuito ㄷ', 'Circuito ㄹ', 'Circuito ㅅ', 'Circuito ㅈ', 'Circuito ㅏ', 'Circuito ㅑ', 'Circuito ㅌ'],
       defaultAIName: 'BotRacer',
-      camelColors: ['Plata', 'Naranja', 'Amarillo', 'Rojo', 'Blanco', 'Rosa'],
+      camelColors: ['Verde neón', 'Naranja', 'Amarillo', 'Rojo', 'Blanco', 'Rosa'],
       colorTitle: 'Cambiar color del coche',
       soloPos: (prog, turns) => `${prog} · ${turns}T`,
       soloGoalMsg: (name, turns) => `¡Felicidades! ¡${name} cruzó la meta en ${turns} turnos!`,
@@ -3327,7 +3328,7 @@
       cellUnit: (n) => `${n} casas`,
       circuitNames: ['Circuito ㄱ', 'Circuito ㄴ', 'Circuito ㄷ', 'Circuito ㄹ', 'Circuito ㅅ', 'Circuito ㅈ', 'Circuito ㅏ', 'Circuito ㅑ', 'Circuito ㅌ'],
       defaultAIName: 'BotPiloto',
-      camelColors: ['Prata', 'Laranja', 'Amarelo', 'Vermelho', 'Branco', 'Rosa'],
+      camelColors: ['Verde neon', 'Laranja', 'Amarelo', 'Vermelho', 'Branco', 'Rosa'],
       colorTitle: 'Mudar cor do carro',
       soloPos: (prog, turns) => `${prog} · ${turns}T`,
       soloGoalMsg: (name, turns) => `Parabéns! ${name} cruzou a linha de chegada em ${turns} turnos!`,
@@ -3362,7 +3363,7 @@
       cellUnit: (n) => `${n}マス`,
       circuitNames: ['ㄱサーキット', 'ㄴサーキット', 'ㄷサーキット', 'ㄹサーキット', 'ㅅサーキット', 'ㅈサーキット', 'ㅏサーキット', 'ㅑサーキット', 'ㅌサーキット'],
       defaultAIName: 'レースボット',
-      camelColors: ['シルバー', 'オレンジ', 'イエロー', 'レッド', 'ホワイト', 'ピンク'],
+      camelColors: ['ネオングリーン', 'オレンジ', 'イエロー', 'レッド', 'ホワイト', 'ピンク'],
       colorTitle: '車の色を変更',
       soloPos: (prog, turns) => `${prog} · ${turns}手`,
       soloGoalMsg: (name, turns) => `おめでとうございます！${name} さんが ${turns} 手でゴールしました！`,
@@ -3925,7 +3926,7 @@
   }
 
   const CAMEL_PALETTE = [
-    { id: 'silver', body: '#c7ccd4', dark: '#4b5260' },
+    { id: 'neon',   body: '#b8ff3c', dark: '#3f6b00' },
     { id: 'orange', body: '#ff7a00', dark: '#7a3a00' },
     { id: 'yellow', body: '#f5c400', dark: '#6e5800' },
     { id: 'red',    body: '#e10600', dark: '#6e0300' },
@@ -6915,6 +6916,8 @@
       p.skip = false;
       p.rainNext = false;
       p.inPit = false;
+      p.pitEntering = false;
+      p.pitOrder = 0;
       p.rank = null;
       p.arrivalOrder = arrivalCounter++;
       p.turns = 0;
@@ -6978,7 +6981,7 @@
       turnPhase = 'ROLL';
       quizPromptAnnounced = false;
       rollPromptAnnounced = false;
-      players.forEach(pl => { pl.tmRewinding = false; pl.rainNext = false; pl.inPit = false; pl.driving = false; });
+      players.forEach(pl => { pl.tmRewinding = false; pl.rainNext = false; pl.inPit = false; pl.pitEntering = false; pl.driving = false; });
       leaderLapsDone = 0;
       resetAllTrails();
 
@@ -9008,6 +9011,8 @@
     if (!grid || !trackGeom || !trackGeom.pit) { p.inPit = true; renderPlayers(); return; }
     const pit = trackGeom.pit;
     const base = cellOfPos(p.pos);
+    p.pitOrder = ++pitEntryCounter;
+    p.pitEntering = true;
     const el = document.createElement('div');
     el.className = 'drive-car';
     el.innerHTML = `<div class="drive-car-rot">${getCamelSVG(CAMEL_PALETTE[p.colorIdx], 40)}</div>`;
@@ -9044,29 +9049,69 @@
     sfxBrake(0.32, 0.05);
     el.remove();
     p.driving = false;
+    p.pitEntering = false;
     if (sessionAtStart === gameSessionId) p.inPit = true;
     renderPlayers();
   }
 
   // 피트에 서 있는 차 그리기 (보드 위 절대 위치)
+  // 피트에 서 있는 차 그리기 (보드 위 절대 위치)
+  //  같은 자리(칸)에 여러 대면 먼저 들어간 차가 앞쪽, 나중 차가 원래 자리 → 피트 도로에 한 줄로
+  const PIT_QUEUE_GAP = 0.45; // 줄 간격 (칸 단위)
+  let pitEntryCounter = 0;
+
+  function computePitQueueOffsets() {
+    const offsets = {};
+    if (!trackGeom || !trackGeom.pit) return offsets;
+    const pit = trackGeom.pit;
+    const sp = trackGeom.spacing;
+    const groups = {};
+    players.forEach(p => {
+      if (!(p.inPit || p.pitEntering)) return;
+      const c = cellOfPos(p.pos);
+      (groups[c] = groups[c] || []).push(p);
+    });
+    const lastZoneOff = pit.zone.length ? pit.zone[pit.zone.length - 1].offS : 0;
+    Object.keys(groups).forEach(c => {
+      const g = groups[c].sort((a, b) => (a.pitOrder || 0) - (b.pitOrder || 0)); // 먼저 들어간 차부터
+      const m = g.length;
+      const z = pit.zone.find(x => x.cell === Number(c));
+      // 피트 도로 끝까지 남은 여유 (칸 단위). 모자라면 줄 전체를 뒤로 물림
+      const room = z ? Math.max(0, (lastZoneOff - z.offS) / sp + 0.5) : 0;
+      const shift = Math.max(0, (m - 1) * PIT_QUEUE_GAP - room);
+      g.forEach((p, j) => { offsets[p.id] = (m - 1 - j) * PIT_QUEUE_GAP - shift; });
+    });
+    return offsets;
+  }
+
   function renderPitCars() {
     const grid = document.getElementById('boardGrid');
     if (!grid) return;
-    grid.querySelectorAll('.pit-car').forEach(e => e.remove());
+    const offsets = computePitQueueOffsets();
+    const keep = new Set();
     players.forEach(p => {
+      p.pitOffset = offsets[p.id] || 0;
       if (!p.inPit || p.driving || p.tmRewinding) return;
-      const pose = pitSlotPose(p.pos);
+      if (!trackGeom || !trackGeom.pit) return;
+      const pose = trackPoseAtPos(cellOfPos(p.pos) + p.pitOffset, trackGeom.pit.d * trackGeom.pit.sign);
       if (!pose) return;
       const size = Math.round(pose.cw * 1.5);
-      const el = document.createElement('div');
-      el.className = 'drive-car pit-car';
-      el.id = `token-${p.id}`;
+      let el = grid.querySelector(`.pit-car[data-pid="${p.id}"]`);
+      if (!el) {
+        el = document.createElement('div');
+        el.className = 'drive-car pit-car';
+        el.dataset.pid = String(p.id);
+        el.id = `token-${p.id}`;
+        el.innerHTML = `<div class="drive-car-rot">${getCamelSVG(CAMEL_PALETTE[p.colorIdx], size)}</div>`;
+        grid.appendChild(el);
+      }
       el.style.left = `${pose.x.toFixed(1)}px`;
       el.style.top = `${pose.y.toFixed(1)}px`;
       el.style.zIndex = String(1500 + Math.round(pose.y));
-      el.innerHTML = `<div class="drive-car-rot" style="transform:rotate(${pose.angle.toFixed(1)}deg)">${getCamelSVG(CAMEL_PALETTE[p.colorIdx], size)}</div>`;
-      grid.appendChild(el);
+      el.firstChild.style.transform = `rotate(${pose.angle.toFixed(1)}deg)`;
+      keep.add(el);
     });
+    grid.querySelectorAll('.pit-car').forEach(e => { if (!keep.has(e)) e.remove(); });
   }
 
   // moves: [{ p, to }]  opts: { reverse(뒤로 미끄러짐, 앞 방향 유지), spin(회전), sound: 'engine' | 'skid' | 'none' }
@@ -9110,12 +9155,13 @@
         };
         m.p.inPit = false;
       }
+      const visOff = (pitLat && m.p.pitOffset) ? m.p.pitOffset : 0;
       const el = document.createElement('div');
       el.className = 'drive-car';
       el.innerHTML = `<div class="drive-car-rot">${getCamelSVG(CAMEL_PALETTE[m.p.colorIdx], 40)}</div>`;
       grid.appendChild(el);
       m.p.driving = true;
-      return { p: m.p, from, to: m.to, el, lastInt: from, pitLat };
+      return { p: m.p, from, to: m.to, el, lastInt: from, pitLat, visOff };
     });
     renderPlayers();
 
@@ -9127,7 +9173,8 @@
     const placeAll = (x) => {
       runs.forEach(r => {
         const posF = r.from + (r.to - r.from) * x;
-        const pose = trackPoseAtPos(posF, r.pitLat ? r.pitLat(posF) : 0);
+        const visPos = posF + (r.visOff ? r.visOff * (1 - x) : 0);
+        const pose = trackPoseAtPos(visPos, r.pitLat ? r.pitLat(visPos) : 0);
         if (!pose) return;
         const size = Math.round(pose.cw * 1.5);
         const spinDeg = opts.spin ? x * 720 : 0;
