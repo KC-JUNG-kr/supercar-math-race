@@ -1747,7 +1747,10 @@
       12%, 62% { background: #ff1a10; box-shadow: 0 0 8px #ff2a1f; }
       66%, 100% { background: #3a0b0b; box-shadow: none; }
     }
-    .start-stage { background: linear-gradient(180deg, #0f1b33 0%, #121a12 100%); }
+    .start-stage { background: linear-gradient(180deg, #0f1b33 0%, #121a12 100%); height: auto; justify-content: flex-start; }
+    .start-stage .start-pyramids { position: relative; inset: auto; flex: 0 0 auto; height: 420px; }
+    .start-stage .start-pyramids svg { display: block; width: 100%; height: 100%; }
+    .start-stage .start-events-strip { flex: 0 0 auto; margin-top: 6px; }
     .start-events-strip { background: rgba(7,8,11,0.85); border-color: rgba(225,6,0,0.5); }
     .start-footer { background: #0f1626; border-top: 1px solid var(--race-line); }
     .start-go-btn { background: linear-gradient(180deg, #ff2a1f 0%, #b00500 100%); box-shadow: 0 4px 0 #5c0200; font-style: italic; }
@@ -5151,9 +5154,13 @@
     const camelsEl = document.getElementById('startCamelsRow');
     if (camelsEl) camelsEl.innerHTML = '';
     if (!pyramidsEl) return;
-    const W = 420, H = 172;
-    const g = computeTrackGeometry(W, H, 0, 16);
-    let svg = drawTrackSVG(g, {}).replace(`viewBox="0 0 ${W} ${H}"`, `viewBox="0 0 ${W} 220"`);
+    // 실제 게임판처럼 박스 크기 그대로 ㄹ서킷(3번)을 그림
+    const W = Math.max(240, Math.floor(pyramidsEl.clientWidth || 380));
+    const viewH = window.innerHeight || document.documentElement.clientHeight || 844;
+    const H = Math.max(260, Math.floor(Math.min(W * 1.05, viewH - 300)));
+    pyramidsEl.style.height = `${H}px`;
+    const g = computeTrackGeometry(W, H, 3, 16);
+    let svg = drawTrackSVG(g, {});
     const cars = [
       { cell: 2, color: 0, h: 7,  dur: 2.6, delay: 0.3 },
       { cell: 1, color: 1, h: 9,  dur: 3.1, delay: 1.2 },
@@ -5164,7 +5171,7 @@
     cars.forEach(c => {
       const cg = g.cells[c.cell];
       if (!cg) return;
-      const sz = Math.max(22, Math.min(cg.widthPx * 1.7, 40));
+      const sz = Math.max(22, Math.min(cg.widthPx * 1.7, 44));
       carSvg += `<g transform="translate(${cg.x.toFixed(1)},${cg.y.toFixed(1)})"><g class="start-car-hop" style="--hop-h:${c.h}px; --hop-dur:${c.dur}s; --hop-delay:${c.delay}s;"><g transform="rotate(${cg.angle.toFixed(1)}) translate(${(-sz / 2).toFixed(1)},${(-sz / 2).toFixed(1)})">${getCamelSVG(CAMEL_PALETTE[c.color], sz)}</g></g></g>`;
     });
     svg = svg.replace('</svg>', carSvg + '</svg>');
@@ -10011,6 +10018,14 @@
       fitSideButtonText(document.getElementById('leftActionBtn'));
       fitSideButtonText(document.getElementById('rightActionBtn'));
     } catch (e) {}
+  });
+
+  let startArtResizeTimer = null;
+  window.addEventListener('resize', () => {
+    const st = document.getElementById('startScreen');
+    if (!st || st.classList.contains('hidden')) return;
+    clearTimeout(startArtResizeTimer);
+    startArtResizeTimer = setTimeout(() => { try { renderStartScreenArt(); } catch (e) {} }, 150);
   });
 
   window.addEventListener('load', () => {
