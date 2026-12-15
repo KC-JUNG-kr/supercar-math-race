@@ -8860,8 +8860,24 @@
     return { x: pc.x, y: pc.y, angle, cw };
   }
 
-  // ---------- 엔진음 (합성) ----------
+  // ---------- 엔진음 (합성): F1식 고회전 엔진 ----------
+  // 옛 F1 V10 엔진은 18,000~20,000rpm → 점화 주파수 약 1,500Hz대의 날카로운 고음
+  // 여기서는 아이들이 듣기 편하게 약 300Hz(출발) ~ 1,300Hz(최고 회전)로 맞춤
+  // 가속 중에는 기어 변속(회전수가 올라갔다 뚝 떨어짐)을 흉내 내서 "애애애앵-애애앵" 느낌
   let engineNodes = null;
+  const ENGINE_F_MIN = 300;
+  const ENGINE_F_MAX = 1300;
+  const ENGINE_GEARS = 4;
+
+  function makeSoftClipCurve(amount) {
+    const n = 1024, curve = new Float32Array(n);
+    for (let i = 0; i < n; i++) {
+      const x = (i / (n - 1)) * 2 - 1;
+      curve[i] = Math.tanh(amount * x) / Math.tanh(amount);
+    }
+    return curve;
+  }
+
   async function engineStart() {
     try {
       const ctx = await resumeAudioContextSafe();
@@ -8869,36 +8885,67 @@
       const now = ctx.currentTime;
       const master = ctx.createGain();
       master.gain.setValueAtTime(0.0001, now);
-      master.gain.exponentialRampToValueAtTime(0.11, now + 0.15);
-      const filter = ctx.createBiquadFilter();
-      filter.type = 'lowpass';
-      filter.frequency.setValueAtTime(500, now);
-      filter.Q.setValueAtTime(4, now);
-      const o1 = ctx.createOscillator(); o1.type = 'sawtooth'; o1.frequency.setValueAtTime(55, now);
-      const o2 = ctx.createOscillator(); o2.type = 'sawtooth'; o2.frequency.setValueAtTime(55.8, now);
-      const o3 = ctx.createOscillator(); o3.type = 'square'; o3.frequency.setValueAtTime(27.5, now);
-      const g3 = ctx.createGain(); g3.gain.setValueAtTime(0.5, now);
-      // 엔진 떨림(트레몰로)
-      const lfo = ctx.createOscillator(); lfo.type = 'sine'; lfo.frequency.setValueAtTime(22, now);
-      const lfoGain = ctx.createGain(); lfoGain.gain.setValueAtTime(0.35, now);
-      const trem = ctx.createGain(); trem.gain.setValueAtTime(0.65, now);
-      lfo.connect(lfoGain); lfoGain.connect(trem.gain);
-      o1.connect(filter); o2.connect(filter); o3.connect(g3); g3.connect(filter);
-      filter.connect(trem); trem.connect(master); master.connect(ctx.destination);
-      [o1, o2, o3, lfo].forEach(o => o.start(now));
-      engineNodes = { ctx, master, filter, o1, o2, o3, lfo };
+      master.gain.exponentialRampToValueAtTime(0.055, now + 0.08);
+
+      // 고음 위주: 저음 제거 → 살짝 찌그러뜨림(엔진 거친 맛) → 2.5kHz 부근 강조(날카로운 스크림)
+      const hp = ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.setValueAtTime(220, now);
+      const shaper = ctx.createWaveShaper(); shaper.curve = makeSoftClipCurve(2.2); shaper.oversample = '2x';
+      const peak = ctx.createBiquadFilter(); peak.type = 'peaking';
+      peak.frequency.setValueAtTime(2500, now); peak.Q.setValueAtTime(1.2, now); peak.gain.setValueAtTime(6, now);
+      const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.setValueAtTime(6500, now);
+
+      const o1 = ctx.createOscillator(); o1.type = 'sawtooth'; o1.frequency.setValueAtTime(ENGINE_F_MIN, now);
+      const o2 = ctx.createOscillator(); o2.type = 'square';   o2.frequency.setValueAtTime(ENGINE_F_MIN * 1.006, now);
+      const o3 = ctx.createOscillator(); o3.type = 'sawtooth'; o3.frequency.setValueAtTime(ENGINE_F_MIN * 2, now);
+      const g1 = ctx.createGain(); g1.gain.setValueAtTime(0.55, now);
+      const g2 = ctx.createGain(); g2.gain.setValueAtTime(0.28, now);
+      const g3 = ctx.createGain(); g3.gain.setValueAtTime(0.18, now);
+
+      // 미세 떨림 (실린더 폭발의 불규칙함)
+      const lfo = ctx.createOscillator(); lfo.type = 'sine'; lfo.frequency.setValueAtTime(7, now);
+      const lfoGain = ctx.createGain(); lfoGain.gain.setValueAtTime(ENGINE_F_MIN * 0.008, now);
+      lfo.connect(lfoGain); lfoGain.connect(o1.frequency); lfoGain.connect(o2.frequency);
+
+      // 공기 가르는 소리 (고음 노이즈 약간)
+      const nLen = Math.floor(ctx.sampleRate * 1.0);
+      const nBuf = ctx.createBuffer(1, nLen, ctx.sampleRate);
+      const nd = nBuf.getChannelData(0);
+      for (let i = 0; i < nLen; i++) nd[i] = Math.random() * 2 - 1;
+      const noise = ctx.createBufferSource(); noise.buffer = nBuf; noise.loop = true;
+      const nbp = ctx.createBiquadFilter(); nbp.type = 'bandpass'; nbp.frequency.setValueAtTime(3500, now); nbp.Q.setValueAtTime(0.8, now);
+      const ng = ctx.createGain(); ng.gain.setValueAtTime(0.06, now);
+
+      o1.connect(g1); o2.connect(g2); o3.connect(g3);
+      g1.connect(hp); g2.connect(hp); g3.connect(hp);
+      hp.connect(shaper); shaper.connect(peak); peak.connect(lp); lp.connect(master);
+      noise.connect(nbp); nbp.connect(ng); ng.connect(master);
+      master.connect(ctx.destination);
+      [o1, o2, o3, lfo, noise].forEach(o => o.start(now));
+      engineNodes = { ctx, master, o1, o2, o3, lfo, lfoGain, noise, ng };
     } catch (e) { engineNodes = null; }
   }
+
+  // v = 차의 속도(0~1). 가속·감속 중에는 기어 단수마다 회전수가 오르내림
   function engineSetSpeed(v) {
     if (!engineNodes) return;
-    const { ctx, filter, o1, o2, o3, lfo } = engineNodes;
+    const { ctx, o1, o2, o3, lfoGain, ng } = engineNodes;
     const now = ctx.currentTime;
-    const f = 55 + 95 * Math.max(0, Math.min(1, v));
-    o1.frequency.setTargetAtTime(f, now, 0.05);
-    o2.frequency.setTargetAtTime(f * 1.015, now, 0.05);
-    o3.frequency.setTargetAtTime(f / 2, now, 0.05);
-    filter.frequency.setTargetAtTime(450 + 1300 * v, now, 0.06);
-    lfo.frequency.setTargetAtTime(20 + 30 * v, now, 0.08);
+    const vv = Math.max(0, Math.min(1, v));
+    let rpm;
+    if (vv >= 0.999) {
+      rpm = 0.93; // 정속 구간: 높은 회전수 유지
+    } else {
+      const g = Math.min(ENGINE_GEARS - 1, Math.floor(vv * ENGINE_GEARS));
+      const inGear = vv * ENGINE_GEARS - g;          // 기어 안에서 0 → 1
+      const low = g === 0 ? 0.0 : 0.5;               // 변속 직후 회전수
+      rpm = low + (0.95 - low) * inGear;
+    }
+    const f = ENGINE_F_MIN + (ENGINE_F_MAX - ENGINE_F_MIN) * rpm;
+    o1.frequency.setTargetAtTime(f, now, 0.025);
+    o2.frequency.setTargetAtTime(f * 1.006, now, 0.025);
+    o3.frequency.setTargetAtTime(f * 2, now, 0.025);
+    lfoGain.gain.setTargetAtTime(f * 0.008, now, 0.05);
+    ng.gain.setTargetAtTime(0.03 + 0.06 * vv, now, 0.05);
   }
   function engineStop() {
     if (!engineNodes) return;
@@ -8909,7 +8956,7 @@
       n.master.gain.cancelScheduledValues(now);
       n.master.gain.setValueAtTime(Math.max(0.0001, n.master.gain.value), now);
       n.master.gain.exponentialRampToValueAtTime(0.0001, now + 0.25);
-      [n.o1, n.o2, n.o3, n.lfo].forEach(o => { try { o.stop(now + 0.3); } catch (e) {} });
+      [n.o1, n.o2, n.o3, n.lfo, n.noise].forEach(o => { try { o && o.stop(now + 0.3); } catch (e) {} });
       setTimeout(() => { try { n.master.disconnect(); } catch (e) {} }, 500);
     } catch (e) {}
   }
