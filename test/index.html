@@ -1786,7 +1786,13 @@
     .track-svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: hidden; border-radius: 6px; }
     .track-cell { position: absolute; transform: translate(-50%, -50%); display: flex; align-items: center; justify-content: center; border-radius: 38%; border: 1.5px solid rgba(255,255,255,0.32); background: rgba(255,255,255,0.06); box-sizing: border-box; }
     .track-cell.start { border-color: #ffffff; background: rgba(255,255,255,0.16); }
-    .track-cell .tc-num { position: absolute; left: 50%; top: -1px; transform: translate(-50%, -100%); font-size: 9px; font-weight: 900; color: rgba(255,255,255,0.78); text-shadow: 0 1px 2px #000; pointer-events: none; line-height: 1; }
+    .track-cell .tc-num { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); font: italic 900 var(--num-font, 10px)/1 Arial, 'Arial Black', sans-serif; letter-spacing: -0.5px; color: rgba(255,255,255,0.92); text-shadow: 0 1px 2px #000, 0 0 3px rgba(0,0,0,0.8); pointer-events: none; z-index: 1; }
+    .track-cell.start .tc-num { display: none; }
+    .ev-pin { position: absolute; z-index: 3; display: flex; flex-direction: column; align-items: center; transform: translateX(-50%); pointer-events: none; }
+    .ev-badge { width: var(--ev-d); height: var(--ev-d); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: var(--ev-f); line-height: 1; background: rgba(11,18,34,0.92); border: 2px solid var(--ev-ring); box-shadow: 0 0 6px var(--ev-glow), 0 2px 4px rgba(0,0,0,0.6); box-sizing: border-box; }
+    .ev-badge.pit { background: radial-gradient(circle at 35% 30%, #ffe14d, #f5c400 60%, #c99a00); border-color: #111; box-shadow: 0 2px 4px rgba(0,0,0,0.6); }
+    .ev-stem { width: 2px; height: var(--ev-lift); background: linear-gradient(#e5e7eb, #6b7280); }
+    .ev-foot { position: absolute; bottom: -3px; width: calc(var(--ev-f) * 0.85); height: 4px; border-radius: 50%; background: rgba(0,0,0,0.55); }
     .track-cell .cell-event-icon { font-size: var(--ev-font, 16px); line-height: 1; filter: drop-shadow(0 2px 2px rgba(0,0,0,0.65)); }
     .car-rot { display: inline-flex; align-items: center; justify-content: center; transform-origin: center center; filter: drop-shadow(0 2px 2px rgba(0,0,0,0.55)); }
     .camel-token { filter: none; }
@@ -7753,19 +7759,64 @@
     const iconMap = { pit: '🔧', rain: '🌧️', spin: '🌀', safety: '🚨', rocket: '🚀', timemachine: '⏳' };
 
     let html = drawTrackSVG(trackGeom, {});
+    const EV_RING = { pit: '#f5c400', rain: '#38bdf8', spin: '#a78bfa', safety: '#fb923c', rocket: '#ef4444', timemachine: '#2dd4bf' };
+    const cellsG = trackGeom.cells, nCells = cellsG.length;
+    // 트랙 중심선 점 (칸 사이 4등분) — 핀 자리의 빈 공간 판단용
+    const trackPts = [];
+    for (let j = 0; j < nCells; j++) {
+      const a = cellsG[j], b = cellsG[(j + 1) % nCells];
+      for (let k = 0; k < 4; k++) trackPts.push([a.x + (b.x - a.x) * k / 4, a.y + (b.y - a.y) * k / 4, j, k]);
+    }
+    const clearAt = (ci, x, y) => {
+      let m = 1e9;
+      trackPts.forEach(([px, py, j, k]) => {
+        if ((j === ci && k <= 1) || (j === (ci - 1 + nCells) % nCells && k === 3)) return;
+        m = Math.min(m, Math.hypot(px - x, py - y));
+      });
+      placedBadges.forEach(([bx, by, bd]) => { m = Math.min(m, Math.hypot(bx - x, by - y) - bd * 0.5); });
+      return m;
+    };
+    const placedBadges = []; // 이미 세운 핀 배지 (서로 겹치지 않게)
     trackGeom.cells.forEach((c, i) => {
       const num = i + 1;
       const cw = Math.max(14, Math.min(c.widthPx * 1.1, c.spacingPx * 0.92));
       c.cw = cw;
+      const ch = cw * 0.82;
       let inner = `<span class="tc-num">${num}</span>`;
       if (num === 1) {
         inner += `<div class="cell-event-icon">🏁</div>`;
       } else if (eventsMap[num]) {
-        const hideRocket = eventsMap[num].type === 'rocket' && [...suppressedRocketCells].some(x => cellOfPos(x) === num);
-        inner += `<div class="cell-event-icon">${hideRocket ? '' : (iconMap[eventsMap[num].type] || '')}</div>`;
+        const type = eventsMap[num].type;
+        const hideRocket = type === 'rocket' && [...suppressedRocketCells].some(x => cellOfPos(x) === num);
+        if (!hideRocket && iconMap[type]) {
+          // 크기: 먼 칸도 너무 작지 않게 보정
+          const f0 = Math.round(cw * 0.74);
+          const F = 17 + (f0 - 12) * 0.55;
+          const D = Math.round(F * 1.42);
+          const lift = Math.round(F * 0.42);
+          // 위치: 가로 칸 = 칸 위쪽 / 세로 칸 = 번호 옆(넓은 쪽), 양옆이 좁으면 위쪽
+          let side = 0;
+          const ang = (c.angle || 0) * Math.PI / 180;
+          const off = cw * 0.5 + D * 0.55;
+          if (Math.abs(Math.cos(ang)) < 0.6) {
+            const cand = [1, -1].map(sx => {
+              const x = c.x + sx * off;
+              return { sx, sc: Math.min(clearAt(i, x, c.y), clearAt(i, x, c.y + D * 0.5 + lift), x - D * 0.5, dims.W - x - D * 0.5) };
+            });
+            cand.push({ sx: 0, sc: clearAt(i, c.x, c.y - ch * 0.22 - lift - D * 0.5) * 0.9 });
+            cand.sort((a, b) => b.sc - a.sc);
+            side = cand[0].sx;
+          }
+          placedBadges.push(side === 0 ? [c.x, c.y - ch * 0.22 - lift - D * 0.5, D] : [c.x + side * off, c.y, D]);
+          const pos = side === 0
+            ? `left:50%; bottom:calc(72% + ${lift}px);`
+            : `left:calc(50% + ${(side * off).toFixed(1)}px); top:calc(50% - ${(D / 2).toFixed(1)}px);`;
+          const ring = EV_RING[type] || '#ffffff';
+          inner += `<div class="ev-pin" style="${pos} --ev-d:${D}px; --ev-f:${Math.round(F * 0.82)}px; --ev-lift:${lift}px; --ev-ring:${ring}; --ev-glow:${ring}88;"><div class="ev-badge${type === 'pit' ? ' pit' : ''}">${iconMap[type]}</div><div class="ev-stem"></div><div class="ev-foot"></div></div>`;
+        }
       }
       inner += `<div class="tokens-wrap" id="tokens-${num}"></div>`;
-      html += `<div class="track-cell${num === 1 ? ' start' : ''}" id="cell-${num}" style="left:${c.x.toFixed(1)}px; top:${c.y.toFixed(1)}px; width:${cw.toFixed(1)}px; height:${(cw * 0.82).toFixed(1)}px; z-index:${10 + Math.round(c.y)}; --ev-font:${Math.round(cw * 0.74)}px;">${inner}</div>`;
+      html += `<div class="track-cell${num === 1 ? ' start' : ''}" id="cell-${num}" style="left:${c.x.toFixed(1)}px; top:${c.y.toFixed(1)}px; width:${cw.toFixed(1)}px; height:${ch.toFixed(1)}px; z-index:${10 + Math.round(c.y)}; --ev-font:${Math.round(cw * 0.74)}px; --num-font:${Math.max(9, Math.round(ch * 0.5))}px;">${inner}</div>`;
     });
     grid.innerHTML = html;
   }
@@ -8882,7 +8933,7 @@
     const targetPos = Math.min(goal, playerObj.pos + steps);
     if (targetPos === playerObj.pos) return;
 
-    const flightDurationMs = Math.max(680, Math.min(1450, Math.abs(targetPos - playerObj.pos) * 165));
+    const flightDurationMs = 1400; // 3~5칸 모두 약 1.4초 동안 날아감
     sfxRocket(flightDurationMs / 1000);
 
     suppressedRocketCells.add(launchCellNum);
