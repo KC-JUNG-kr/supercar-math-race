@@ -4895,19 +4895,18 @@
   function getEventPaidCap(type, size) {
     if (!EVENT_KEYS.includes(type)) return 0;
     const max = getMaxEventsForBoardSize(size);
-    if (type === 'pit') return Math.min(max, getPitCells(getSettingsCircuitIdx(), parseInt(size, 10) || 14).length);
-    if (type === 'timemachine') return Math.min(3, max);
-    return type === 'rocket' ? Math.min(5, max) : max;
+    if (type === 'pit') return Math.min(3, max, getPitCells(getSettingsCircuitIdx(), parseInt(size, 10) || 14).length);
+    return Math.min(3, max); // 모든 이벤트 0~3개
   }
 
   // 현재 사용자(무료/유료)가 실제로 선택할 수 있는 이벤트별 최대 개수
   function getEventCapForBoard(type, size) {
-    // 로켓 엔진은 최대 5개, 타임머신은 유료 전용 최대 3개 (무료는 0, 🔒 표시)
+    // 모든 이벤트 0~3개 (피트스톱은 피트 구간 칸 수까지), 타임머신은 유료 전용 (무료는 0, 🔒 표시)
     if (!EVENT_KEYS.includes(type)) return 0;
     const max = getMaxEventsForBoardSize(size);
-    if (type === 'pit') return Math.min(max, getPitCells(getSettingsCircuitIdx(), parseInt(size, 10) || 14).length);
+    if (type === 'pit') return Math.min(3, max, getPitCells(getSettingsCircuitIdx(), parseInt(size, 10) || 14).length);
     if (type === 'timemachine') return isProUser() ? Math.min(3, max) : 0;
-    return type === 'rocket' ? Math.min(5, max) : max;
+    return Math.min(3, max);
   }
 
   function clampEventCountsToCaps(counts, size) {
