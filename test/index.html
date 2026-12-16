@@ -3570,10 +3570,84 @@
   };
   // 광고판 왼쪽 [광고] 표시 (아이들이 광고임을 알 수 있도록)
   const AD_BOARD_LABEL = { ko: '광고', en: 'AD', es: 'ANUNCIO', pt: 'ANÚNCIO', ja: '広告' };
+  // =====================================================================
+  // ★ 광고 관리(구글 앱스 스크립트) 연결 — 웹 앱 주소를 넣으면 관리자 화면의 광고가 나옴
+  //   비워 두면 위 AD_BOARD_TEXT 기본 문구만 나옴
+  // =====================================================================
+  const AD_FEED_URL = 'https://script.google.com/macros/s/AKfycbwPvsuIU4fnKGYgRtJLTpVsFS4KA2mWAyB9WIAj4xMAG65ow2GeZm5PGc4NRlcoAPQr/exec';
+  const AD_GAME_KEY = 'supercar';            // 관리자 화면 "게임" 칸: 전체(all) 또는 슈퍼카(supercar)
+  const AD_FEED_REFRESH_MS = 10 * 60 * 1000; // 10분마다 새 광고 확인 (휴대폰에 저장해 둔 광고는 그 사이 그대로 사용)
+  const AD_FEED_CACHE_KEY = 'smr_ad_feed_v1';
+  let adFeed = null;          // { ads:[...], offset: 서버시각-휴대폰시각, fetchedAt }
+  let adFeedLang = 'ko';
+  let adRotateIdx = 0;
+  let adFeedFetching = false;
+
+  function loadAdFeedCache() {
+    try { const c = JSON.parse(localStorage.getItem(AD_FEED_CACHE_KEY) || 'null'); if (c && Array.isArray(c.ads)) adFeed = c; } catch (e) {}
+  }
+  function adNow() { return Date.now() + ((adFeed && adFeed.offset) || 0); }
+  // 지금 보여 줄 광고 후보: 켜진 광고만 오므로 기간·게임·언어로 거르고, 우선순위 숫자가 가장 작은 것들
+  function currentAdTexts(lang) {
+    if (!adFeed || !Array.isArray(adFeed.ads)) return [];
+    const now = adNow();
+    const list = adFeed.ads.filter(a => a && (a.game === 'all' || a.game === AD_GAME_KEY) && now >= a.startUtc && now < a.endUtc)
+      .map(a => ({ p: Number(a.priority) || 5, s: a.startUtc, id: a.id, txt: String((a.text && (a.text[lang] || a.text.en)) || '').trim() }))
+      .filter(a => a.txt);
+    if (!list.length) return [];
+    const best = Math.min(...list.map(a => a.p));
+    return list.filter(a => a.p === best).sort((a, b) => a.s - b.s || String(a.id).localeCompare(String(b.id))).map(a => a.txt);
+  }
+  function renderAdBoardText() {
+    const el = document.getElementById('adBoardText');
+    if (!el) return;
+    const texts = currentAdTexts(adFeedLang);
+    const txt = texts.length ? texts[adRotateIdx % texts.length] : (AD_BOARD_TEXT[adFeedLang] || AD_BOARD_TEXT.en || '');
+    if (el.textContent !== txt) el.textContent = txt;
+  }
+  async function fetchAdFeed(force) {
+    if (!AD_FEED_URL || adFeedFetching) return;
+    if (!force && adFeed && Date.now() - (adFeed.fetchedAt || 0) < AD_FEED_REFRESH_MS) return;
+    adFeedFetching = true;
+    try {
+      const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+      const timer = setTimeout(() => { try { ctrl && ctrl.abort(); } catch (e) {} }, 8000);
+      const sentAt = Date.now();
+      const res = await fetch(AD_FEED_URL, { cache: 'no-store', signal: ctrl ? ctrl.signal : undefined });
+      clearTimeout(timer);
+      const data = await res.json();
+      if (data && data.ok && Array.isArray(data.ads)) {
+        const gotAt = Date.now();
+        const offset = Number(data.serverTime) ? Number(data.serverTime) - Math.round((sentAt + gotAt) / 2) : 0;
+        adFeed = { ads: data.ads, offset: Math.abs(offset) < 365 * 86400000 ? offset : 0, fetchedAt: gotAt };
+        try { localStorage.setItem(AD_FEED_CACHE_KEY, JSON.stringify(adFeed)); } catch (e) {}
+        renderAdBoardText();
+      }
+    } catch (e) {
+      // 인터넷이 없거나 주소 오류: 저장해 둔 광고나 기본 문구를 그대로 보여 줌
+    } finally {
+      adFeedFetching = false;
+    }
+  }
+  (function initAdFeed() {
+    loadAdFeedCache();
+    const start = () => {
+      const el = document.getElementById('adBoardText');
+      // 같은 우선순위 광고는 글씨가 한 바퀴 지나갈 때마다 번갈아
+      if (el) el.addEventListener('animationiteration', () => { adRotateIdx++; renderAdBoardText(); });
+      renderAdBoardText();
+      fetchAdFeed(false);
+      setInterval(renderAdBoardText, 30 * 1000);   // 시작·종료 시각이 지나면 30초 안에 바뀜
+      setInterval(() => fetchAdFeed(false), 60 * 1000);
+      document.addEventListener('visibilitychange', () => { if (!document.hidden) { renderAdBoardText(); fetchAdFeed(false); } });
+    };
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
+  })();
+
   function applyAdBoardText(lang) {
     const code = lang || (typeof config !== 'undefined' && config.lang) || 'ko';
-    const el = document.getElementById('adBoardText');
-    if (el) el.textContent = AD_BOARD_TEXT[code] || AD_BOARD_TEXT.en || '';
+    adFeedLang = code;
+    renderAdBoardText();
     const lb = document.getElementById('adBoardLabel');
     if (lb) {
       lb.textContent = AD_BOARD_LABEL[code] || AD_BOARD_LABEL.en;
