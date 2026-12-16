@@ -1951,9 +1951,9 @@
     <!-- 플레이어 상태 바 (박스 2) -->
     <div class="players-bar" id="playersBar"></div>
 
-    <!-- 광고판 (실제 광고가 들어오기 전 임시 문구) -->
+    <!-- 광고판 (문구는 AD_BOARD_TEXT에서 언어별 설정) -->
     <div class="ad-board" id="adBoard" aria-label="Advertisement">
-      <div class="ad-board-track"><span class="ad-board-text" id="adBoardText">YOUR AD HERE jungkch@naver.com</span></div>
+      <div class="ad-board-track"><span class="ad-board-text" id="adBoardText">YOUR AD HERE / CONTACT jungkch@naver.com / I LOVE BTS</span></div>
     </div>
 
     <!-- 보드 및 이벤트 범례 (박스 5) -->
@@ -3543,6 +3543,22 @@
     }
   }
 
+  // =====================================================================
+  // ★ 광고판 문구 (언어별로 따로 설정) — 여기 문구만 바꾸면 됨
+  // =====================================================================
+  const AD_BOARD_TEXT = {
+    ko: '여기에 광고가 표시됩니다. jungkch@naver.com으로 연락주세요',
+    en: 'YOUR AD HERE / CONTACT jungkch@naver.com / I LOVE BTS',
+    es: 'YOUR AD HERE / CONTACT jungkch@naver.com / I LOVE BTS',
+    pt: 'YOUR AD HERE / CONTACT jungkch@naver.com / I LOVE BTS',
+    ja: 'YOUR AD HERE / CONTACT jungkch@naver.com / I LOVE BTS'
+  };
+  function applyAdBoardText(lang) {
+    const code = lang || (typeof config !== 'undefined' && config.lang) || 'ko';
+    const el = document.getElementById('adBoardText');
+    if (el) el.textContent = AD_BOARD_TEXT[code] || AD_BOARD_TEXT.en || '';
+  }
+
   function applyStaticTranslations(langOverride) {
     const L = t(langOverride);
     document.documentElement.lang = L.htmlLang;
@@ -3555,6 +3571,7 @@
 
     setTxt('ttsToggleBtn', (typeof ttsEnabled !== 'undefined' && !ttsEnabled) ? L.ttsOff : L.ttsOn);
     setTxt('restartBtn', L.btnRestart);
+    applyAdBoardText(langOverride);
     setTxt('settingsOpenBtn', L.btnSettings);
     setTxt('pickLblPit', L.legPit);
     setTxt('pickLblRain', L.legRain);
