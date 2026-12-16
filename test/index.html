@@ -3591,9 +3591,11 @@
   function currentAdTexts(lang) {
     if (!adFeed || !Array.isArray(adFeed.ads)) return [];
     const now = adNow();
-    const list = adFeed.ads.filter(a => a && (a.game === 'all' || a.game === AD_GAME_KEY) && now >= a.startUtc && now < a.endUtc)
-      .map(a => ({ p: Number(a.priority) || 5, s: a.startUtc, id: a.id, txt: String((a.text && (a.text[lang] || a.text.en)) || '').trim() }))
-      .filter(a => a.txt);
+    const live = adFeed.ads.filter(a => a && (a.game === 'all' || a.game === AD_GAME_KEY) && now >= a.startUtc && now < a.endUtc);
+    const pick = (key) => live.map(a => ({ p: Number(a.priority) || 5, s: a.startUtc, id: a.id, txt: String((a.text && a.text[key]) || '').trim() })).filter(a => a.txt);
+    // 선택한 언어 문구가 있는 광고만 먼저 쓰고, 그런 광고가 하나도 없을 때만 영어 문구로 대신
+    let list = pick(lang);
+    if (!list.length && lang !== 'en') list = pick('en');
     if (!list.length) return [];
     const best = Math.min(...list.map(a => a.p));
     return list.filter(a => a.p === best).sort((a, b) => a.s - b.s || String(a.id).localeCompare(String(b.id))).map(a => a.txt);
