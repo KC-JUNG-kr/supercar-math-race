@@ -1785,7 +1785,7 @@
     #boardGrid { display: block !important; aspect-ratio: auto !important; border: none !important; border-radius: 0 !important; background: transparent !important; overflow: visible !important; position: relative; }
     .track-svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: hidden; border-radius: 6px; }
     .track-cell { position: absolute; transform: translate(-50%, -50%); display: flex; align-items: center; justify-content: center; border-radius: 38%; border: 1.5px solid rgba(255,255,255,0.32); background: rgba(255,255,255,0.06); box-sizing: border-box; }
-    .track-cell.start { border-color: #ffffff; background: rgba(255,255,255,0.16); }
+    .track-cell.start { border-color: #ffffff; background: rgba(255,255,255,0.16); box-shadow: 0 0 0 2px #ffffff, 0 0 10px 3px rgba(255,255,255,0.75); }
     .track-cell .tc-num { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); font: italic 900 var(--num-font, 10px)/1 Arial, 'Arial Black', sans-serif; letter-spacing: -0.5px; color: rgba(255,255,255,0.92); text-shadow: 0 1px 2px #000, 0 0 3px rgba(0,0,0,0.8); pointer-events: none; z-index: 1; }
     .track-cell.start .tc-num { display: none; }
     .ev-pin { position: absolute; z-index: 3; display: flex; flex-direction: column; align-items: center; transform: translateX(-50%); pointer-events: none; }
@@ -1797,6 +1797,7 @@
     .ev-pin.ev-landed .ev-stem { animation: evStemGrow 0.2s ease-out; transform-origin: 50% 0; }
     @keyframes evLand { 0% { transform: scale(0.8) translateY(-4px); } 60% { transform: scale(1.12); } 100% { transform: scale(1); } }
     @keyframes evStemGrow { 0% { transform: scaleY(0); } 100% { transform: scaleY(1); } }
+    .tm-holder { filter: drop-shadow(0 0 5px #2dd4bf) drop-shadow(0 0 10px #2dd4bf) !important; visibility: visible !important; }
     .ev-foot { position: absolute; bottom: -3px; width: calc(var(--ev-f) * 0.85); height: 4px; border-radius: 50%; background: rgba(0,0,0,0.55); }
     .track-cell .cell-event-icon { font-size: var(--ev-font, 16px); line-height: 1; filter: drop-shadow(0 2px 2px rgba(0,0,0,0.65)); }
     .car-rot { display: inline-flex; align-items: center; justify-content: center; transform-origin: center center; filter: drop-shadow(0 2px 2px rgba(0,0,0,0.55)); }
@@ -3489,11 +3490,16 @@
 
   // 타임머신 문구 (자동차·스톱워치)
   const TM_I18N = {
-    ko: { tmAsk: () => '타임머신을 작동할까요? 모든 자동차가 직전에 스톱워치를 누르기 전 자리로 돌아갑니다.', tmRewindDone: '모든 자동차가 이전 자리로 돌아갔습니다!' },
-    en: { tmAsk: () => 'Use the time machine? All cars go back to where they were before the last stopwatch press.', tmRewindDone: 'All cars are back where they were!' },
-    es: { tmAsk: () => '¿Usar la máquina del tiempo? Todos los coches vuelven a donde estaban antes de pulsar el cronómetro.', tmRewindDone: '¡Todos los coches volvieron a su lugar anterior!' },
-    pt: { tmAsk: () => 'Usar a máquina do tempo? Todos os carros voltam para onde estavam antes de apertar o cronômetro.', tmRewindDone: 'Todos os carros voltaram ao lugar anterior!' },
-    ja: { tmAsk: () => 'タイムマシンを使いますか？すべての車が直前にストップウォッチを押す前の場所に戻ります。', tmRewindDone: 'すべての車が元の場所に戻りました！' }
+    ko: { tmAsk: () => '타임머신을 작동할까요? 모든 자동차가 직전에 스톱워치를 누르기 전 자리로 돌아갑니다.', tmRewindDone: '앞선 자동차들이 이전 자리로 돌아갔습니다!',
+          tmAhead: (name) => `${name} 님만 시간이 멈춥니다! 앞선 자동차들이 직전 자리로 돌아갑니다.`, tmNoneAhead: () => '앞선 자동차가 없어 타임머신이 작동하지 않습니다.' },
+    en: { tmAsk: () => 'Use the time machine? All cars go back to where they were before the last stopwatch press.', tmRewindDone: 'The cars ahead are back where they were!',
+          tmAhead: (name) => `Time stops for ${name}! The cars ahead go back to where they were.`, tmNoneAhead: () => 'No cars ahead, so the time machine does nothing.' },
+    es: { tmAsk: () => '¿Usar la máquina del tiempo? Todos los coches vuelven a donde estaban antes de pulsar el cronómetro.', tmRewindDone: '¡Los coches de delante volvieron a su lugar anterior!',
+          tmAhead: (name) => `¡El tiempo se detiene para ${name}! Los coches de delante vuelven a su lugar anterior.`, tmNoneAhead: () => 'No hay coches delante, así que la máquina del tiempo no funciona.' },
+    pt: { tmAsk: () => 'Usar a máquina do tempo? Todos os carros voltam para onde estavam antes de apertar o cronômetro.', tmRewindDone: 'Os carros à frente voltaram ao lugar anterior!',
+          tmAhead: (name) => `O tempo para para ${name}! Os carros à frente voltam para onde estavam.`, tmNoneAhead: () => 'Não há carros à frente, então a máquina do tempo não funciona.' },
+    ja: { tmAsk: () => 'タイムマシンを使いますか？すべての車が直前にストップウォッチを押す前の場所に戻ります。', tmRewindDone: '前の車が元の場所に戻りました！',
+          tmAhead: (name) => `${name}さんだけ時間が止まります！前の車が直前の場所に戻ります。`, tmNoneAhead: () => '前に車がいないので、タイムマシンは作動しません。' }
   };
   Object.keys(TM_I18N).forEach(code => { if (I18N[code]) Object.assign(I18N[code], TM_I18N[code]); });
 
@@ -7295,6 +7301,45 @@
       return pts;
     };
     const ring = (d) => `M${svgPts(loopAt(d)).replace(/ /g, ' L')} Z M${svgPts(loopAt(-d)).replace(/ /g, ' L')} Z`;
+    // 출발선 START 핀 위치·크기 (PIT 글씨와 겹치지 않게 미리 계산)
+    const startPin = (() => {
+      const sLn = s0 - (g.spacing || 0.05) * 0.5;
+      const e1 = off(sLn, hw), e2 = off(sLn, -hw);
+      const wpx = Math.hypot(e1.x - e2.x, e1.y - e2.y);
+      const F = Math.max(Math.min(11, wpx * 0.6), Math.min(15, wpx * 0.42));
+      const pw = F * 4.1, ph = F * 1.55, lift = F * 1.1;
+      // 트랙(연석 포함)·칸 점들 — 표지가 트랙을 덮지 않는 자리 고르기
+      const pts = [...loopAt(0), ...loopAt(hw * 1.3), ...loopAt(-hw * 1.3)];
+      (g.cells || []).forEach(c => pts.push({ x: c.x, y: c.y }));
+      // 피트 쪽(바깥) 차고 자리는 되도록 피함
+      const pitPts = [];
+      const pSign = (g.pit && g.pit.sign) ? g.pit.sign : -g.inSignAt(s0);
+      for (let k = -4; k <= 4; k++) for (let d = 2.2; d <= 3.8; d += 0.4) pitPts.push(off(s0 + (g.spacing || 0.05) * 0.25 * k, pSign * hw * d));
+      const W0 = g.W || 400;
+      const clear = (c, list) => {
+        const x0 = c.px - pw / 2, x1 = c.px + pw / 2, y0 = c.py - ph / 2, y1 = c.py + ph / 2;
+        let m = 1e9;
+        list.forEach(q => {
+          const dx = Math.max(x0 - q.x, 0, q.x - x1), dy = Math.max(y0 - q.y, 0, q.y - y1);
+          m = Math.min(m, Math.hypot(dx, dy));
+        });
+        return Math.min(m, x0 - 2, W0 - 2 - x1, y0 - 2);
+      };
+      const top = e1.y <= e2.y ? e1 : e2;
+      const o1 = off(sLn, hw * 1.5), o2 = off(sLn, -hw * 1.5);
+      const lft = o1.x <= o2.x ? o1 : o2, rgt = o1.x <= o2.x ? o2 : o1;
+      const mk = (bx, by) => ({ bx, by, px: bx, py: by - lift - ph / 2 });
+      // 선호 순서: 위쪽 가운데 → 오른쪽 옆 → 왼쪽 옆 → 조금씩 비켜 선 자리
+      const cands = [mk(top.x, top.y), mk(rgt.x + pw / 2 + 2, rgt.y + lift + ph / 2), mk(lft.x - pw / 2 - 2, lft.y + lift + ph / 2)];
+      [-0.5, 0.5].forEach(k => cands.push(mk(top.x + pw * k, top.y)));
+      [-1, 1].forEach(k => {
+        cands.push(mk(rgt.x + pw / 2 + 2, rgt.y + lift + ph / 2 + ph * k));
+        cands.push(mk(lft.x - pw / 2 - 2, lft.y + lift + ph / 2 + ph * k));
+      });
+      cands.forEach(c => { c.tr = clear(c, pts); c.pt = clear(c, pitPts); });
+      const c = cands.slice(0, 3).find(x => x.tr >= 1 && x.pt >= 1) || cands.find(x => x.tr >= 1) || [...cands].sort((p1, p2) => p2.tr - p1.tr)[0];
+      return { sLn, F, bx: c.bx, by: c.by, px: c.px, py: c.py, pw, ph };
+    })();
     const band = (sA, sB, dA, dB, steps = 24) => {
       const a = [], b = [];
       for (let i = 0; i <= steps; i++) {
@@ -7362,7 +7407,13 @@
       svg += `<polygon points="${svgPts(box)}" fill="#0f172a"/>`;
       svg += `<polygon points="${svgPts(roof)}" fill="${garageColors[i % garageColors.length]}" stroke="#05070c" stroke-width="0.6"/>`;
     });
-    const pitLbl = off(s0, inS * hw * 3.12);
+    let pitLbl = off(s0, inS * hw * 3.12);
+    {
+      // START 핀과 겹치면 PIT 글씨를 진행 방향으로 조금씩 옮김
+      const fsP = Math.max(7, 8.5 * pitLbl.sc);
+      const hit = (q) => Math.abs(q.x - startPin.px) < startPin.pw / 2 + fsP * 1.4 && Math.abs((q.y - 3) - startPin.py) < startPin.ph / 2 + fsP * 0.7;
+      for (let k = 1; k <= 8 && hit(pitLbl); k++) pitLbl = off(s0 + sp * 0.12 * k, inS * hw * 3.12);
+    }
     svg += `<text x="${pitLbl.x.toFixed(1)}" y="${(pitLbl.y - 3).toFixed(1)}" font-size="${Math.max(7, 8.5 * pitLbl.sc).toFixed(1)}" font-weight="900" fill="#ffffff" text-anchor="middle" dominant-baseline="middle" letter-spacing="1" stroke="#05070c" stroke-width="0.6" paint-order="stroke">PIT</text>`;
 
     // 관중석: 출발 직선 바깥쪽 + 가장 먼 구간 바깥쪽
@@ -7480,11 +7531,33 @@
         svg += `<text x="${pp.x.toFixed(1)}" y="${pp.y.toFixed(1)}" font-size="${fs.toFixed(1)}" text-anchor="middle" dominant-baseline="central">${dc.icon}</text>`;
       });
     }
-    // 출발/결승선 (체커)
-    const sLine = s0 - g.spacing * 0.5;
-    const a1 = off(sLine, hw), a2 = off(sLine, -hw);
-    svg += `<line x1="${a1.x.toFixed(1)}" y1="${a1.y.toFixed(1)}" x2="${a2.x.toFixed(1)}" y2="${a2.y.toFixed(1)}" stroke="#0a0b0d" stroke-width="5"/>`;
-    svg += `<line x1="${a1.x.toFixed(1)}" y1="${a1.y.toFixed(1)}" x2="${a2.x.toFixed(1)}" y2="${a2.y.toFixed(1)}" stroke="#ffffff" stroke-width="5" stroke-dasharray="2.5 2.5"/>`;
+    // 출발/결승선: 넓은 체커 띠 (진행 방향 3줄 × 폭 8칸)
+    {
+      const sLine = startPin.sLn, sp2 = g.spacing || 0.05;
+      const depth = sp2 * 0.3, rows = 3, cols = 8;
+      const q = (sa, da) => off(sa, da);
+      const edge = [q(sLine - depth / 2 - sp2 * 0.02, hw * 1.02), q(sLine - depth / 2 - sp2 * 0.02, -hw * 1.02), q(sLine + depth / 2 + sp2 * 0.02, -hw * 1.02), q(sLine + depth / 2 + sp2 * 0.02, hw * 1.02)];
+      svg += `<polygon points="${svgPts(edge)}" fill="#0a0b0d"/>`;
+      for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+        if ((r + c) % 2) continue;
+        const sA = sLine - depth / 2 + depth * r / rows, sB = sLine - depth / 2 + depth * (r + 1) / rows;
+        const dA = hw - 2 * hw * c / cols, dB = hw - 2 * hw * (c + 1) / cols;
+        svg += `<polygon points="${svgPts([q(sA, dA), q(sA, dB), q(sB, dB), q(sB, dA)])}" fill="#ffffff"/>`;
+      }
+    }
+    // START 표지 핀 (체커 테두리 + 빨간 바탕 + 흰 글씨), 트랙 바깥으로 솟음
+    {
+      const { F, bx, by, px, py, pw, ph } = startPin;
+      const fx = (v) => v.toFixed(1);
+      const pid = `ckStart${trackSvgSeq}`;
+      const c = F * 0.5, h2 = F * 0.25, ins = F * 0.2;
+      svg += `<defs><pattern id="${pid}" width="${fx(c)}" height="${fx(c)}" patternUnits="userSpaceOnUse"><rect width="${fx(c)}" height="${fx(c)}" fill="#fff"/><rect width="${fx(h2)}" height="${fx(h2)}" fill="#0a0b0d"/><rect x="${fx(h2)}" y="${fx(h2)}" width="${fx(h2)}" height="${fx(h2)}" fill="#0a0b0d"/></pattern></defs>`;
+      svg += `<ellipse cx="${fx(bx)}" cy="${fx(by)}" rx="${fx(F * 0.6)}" ry="${fx(F * 0.18)}" fill="#000" opacity="0.5"/>`;
+      svg += `<line x1="${fx(bx)}" y1="${fx(by)}" x2="${fx(bx)}" y2="${fx(py + ph / 2)}" stroke="#e5e7eb" stroke-width="2"/>`;
+      svg += `<rect x="${fx(px - pw / 2)}" y="${fx(py - ph / 2)}" width="${fx(pw)}" height="${fx(ph)}" rx="${fx(ph * 0.28)}" fill="url(#${pid})" stroke="#0a0b0d" stroke-width="1"/>`;
+      svg += `<rect x="${fx(px - pw / 2 + ins)}" y="${fx(py - ph / 2 + ins)}" width="${fx(pw - ins * 2)}" height="${fx(ph - ins * 2)}" rx="${fx(ph * 0.2)}" fill="#d10a0a"/>`;
+      svg += `<text x="${fx(px)}" y="${fx(py + 0.5)}" font-family="Arial Black, Arial, sans-serif" font-weight="900" font-style="italic" font-size="${fx(F * 0.82)}" fill="#fff" text-anchor="middle" dominant-baseline="central" letter-spacing="0.5">START</text>`;
+    }
 
     // (미리보기용) 칸 점
     if (opts.cellDots && g.cells.length) {
@@ -9740,7 +9813,7 @@
         nextTurn();
       });
     } else if (ev.type === 'timemachine') {
-      // 타임머신: [실행]/[안 함] 선택 → 모든 차가 직전 스톱워치를 누르기 전 자리로 되감기
+      // 타임머신: 바로 작동 → 발견한 차보다 앞에 있는 차만 직전 스톱워치를 누르기 전 자리로 되감기
       await handleTimeMachineEvent(p, sessionAtStart);
     } else if (ev.type === 'rocket') {
       // 로켓 엔진: 3~5칸 앞으로 날아서 이동
@@ -9911,16 +9984,19 @@
   }
 
   // 필름을 거꾸로 돌리듯 모든 낙타가 같은 시간 동안 왔던 길 그대로 되돌아감
-  async function runTimeMachineRewind(sessionAtStart) {
+  async function runTimeMachineRewind(sessionAtStart, targets = null, holder = null) {
     const L = t();
     const TOTAL_MS = 2600;
-    const rewinders = players.filter(x => !x.rank && Array.isArray(x.trail) && x.trail.length > 1);
+    const rewinders = (targets || players).filter(x => !x.rank && Array.isArray(x.trail) && x.trail.length > 1);
 
     announce(L.tmRewindStart, true, false);
     startTimeMachineFilmEffect();
     sfxRewind(TOTAL_MS / 1000);
     rewinders.forEach(x => { x.tmRewinding = true; });
     renderPlayers();
+    // 타임머신을 작동한 차: 제자리에서 청록빛으로 빛남
+    const holderEl = holder ? document.getElementById(`token-${holder.id}`) : null;
+    if (holderEl) holderEl.classList.add('tm-holder');
 
     const grid = document.getElementById('boardGrid');
     const avgCw = (trackGeom && trackGeom.cells.length)
@@ -10045,28 +10121,26 @@
     resetAllTrails();
     renderPlayers();
     stopTimeMachineFilmEffect();
+    if (holder) { const hEl = document.getElementById(`token-${holder.id}`); if (hEl) hEl.classList.remove('tm-holder'); }
     sfxGood();
     announce(L.tmRewindDone, true, false);
     await sleep(600);
     await waitForTTSFinish();
   }
 
+  // 타임머신: 바로 작동 — 발견한 차는 제자리, 그 차보다 앞에 있는 차만 직전 자리로 되감기
   async function handleTimeMachineEvent(p, sessionAtStart) {
     const L = t();
     sfxGood();
-    announce(`${L.tmFound(p.name)} ${L.tmAsk(p.name)}`, true, false);
-    const useIt = await askTimeMachineChoice(p, sessionAtStart);
+    const ahead = players.filter(x => x !== p && !x.rank && x.pos > p.pos && Array.isArray(x.trail) && x.trail.length > 1);
+    const msg = ahead.length ? `${L.tmFound(p.name)} ${L.tmAhead(p.name)}` : `${L.tmFound(p.name)} ${L.tmNoneAhead()}`;
+    announce(msg, true, false);
+    await new Promise(res => showBigPopup('⏳', L.evTimeMachineTitle, ahead.length ? `⏪ ${ahead.length}` : '—', msg, 2500, res));
     if (sessionAtStart !== gameSessionId) return;
-    if (!useIt) {
-      announce(L.tmSkipped(p.name), true, false);
-      await sleep(500);
-      await waitForTTSFinish();
+    if (ahead.length) {
+      await runTimeMachineRewind(sessionAtStart, ahead, p);
       if (sessionAtStart !== gameSessionId) return;
-      nextTurn();
-      return;
     }
-    await runTimeMachineRewind(sessionAtStart);
-    if (sessionAtStart !== gameSessionId) return;
     nextTurn();
   }
 
