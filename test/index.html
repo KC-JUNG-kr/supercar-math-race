@@ -1792,6 +1792,11 @@
     .ev-badge { width: var(--ev-d); height: var(--ev-d); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: var(--ev-f); line-height: 1; background: rgba(11,18,34,0.92); border: 2px solid var(--ev-ring); box-shadow: 0 0 6px var(--ev-glow), 0 2px 4px rgba(0,0,0,0.6); box-sizing: border-box; }
     .ev-badge.pit { background: radial-gradient(circle at 35% 30%, #ffe14d, #f5c400 60%, #c99a00); border-color: #111; box-shadow: 0 2px 4px rgba(0,0,0,0.6); }
     .ev-stem { width: 2px; height: var(--ev-lift); background: linear-gradient(#e5e7eb, #6b7280); }
+    .ev-reloc-flyer { position: fixed; z-index: 9000; pointer-events: none; transform: translate(-50%, -50%); will-change: left, top, transform; }
+    .ev-pin.ev-landed .ev-badge { animation: evLand 0.24s ease-out; }
+    .ev-pin.ev-landed .ev-stem { animation: evStemGrow 0.2s ease-out; transform-origin: 50% 0; }
+    @keyframes evLand { 0% { transform: scale(0.8) translateY(-4px); } 60% { transform: scale(1.12); } 100% { transform: scale(1); } }
+    @keyframes evStemGrow { 0% { transform: scaleY(0); } 100% { transform: scaleY(1); } }
     .ev-foot { position: absolute; bottom: -3px; width: calc(var(--ev-f) * 0.85); height: 4px; border-radius: 50%; background: rgba(0,0,0,0.55); }
     .track-cell .cell-event-icon { font-size: var(--ev-font, 16px); line-height: 1; filter: drop-shadow(0 2px 2px rgba(0,0,0,0.65)); }
     .car-rot { display: inline-flex; align-items: center; justify-content: center; transform-origin: center center; filter: drop-shadow(0 2px 2px rgba(0,0,0,0.55)); }
@@ -7584,17 +7589,135 @@
     leaderLapsDone = lapsDone;
     if (lapsDone >= getLaps()) return false;
     const occupied = new Set(players.map(x => cellOfPos(x.pos)));
+    // 새 배치를 미리 정해 두고, 팝업이 닫힐 때까지는 예전 자리 그대로 보여 줌
+    const oldEvents = eventsMap;
     generateRandomEvents(occupied);
-    buildBoardGrid();
-    renderPlayers();
+    const newEvents = eventsMap;
+    eventsMap = oldEvents;
     const L = t();
     const leader = [...active].sort((a, b) => b.pos - a.pos)[0];
     const msg = L.relocateMsg(leader.name, lapsDone);
     sfxFanfare();
     announce(msg, true, false);
     await new Promise(res => showBigPopup('🏁', L.relocateTitle, `LAP ${lapsDone + 1}/${getLaps()}`, msg, 2500, res));
+    if (sessionAtStart !== gameSessionId) { eventsMap = newEvents; return false; }
+    await sleep(250);
+    await animateEventRelocation(newEvents, sessionAtStart);
     return sessionAtStart === gameSessionId;
   }
+
+  // 이벤트 아이콘이 예전 자리 → 새 자리로 1초 동안 동시에 날아감 (같은 종류끼리 가까운 것부터 짝)
+  const EVENT_RELOCATE_MS = 1000;
+  function readEventPins() {
+    const list = [];
+    document.querySelectorAll('#boardGrid .ev-pin').forEach(pin => {
+      const cell = pin.closest('.track-cell');
+      const badge = pin.querySelector('.ev-badge');
+      if (!cell || !badge) return;
+      const num = parseInt(cell.id.replace('cell-', ''), 10);
+      const ev = eventsMap[num];
+      if (!ev) return;
+      const r = badge.getBoundingClientRect();
+      list.push({ num, type: ev.type, pin, badge, x: r.left + r.width / 2, y: r.top + r.height / 2, d: r.width });
+    });
+    return list;
+  }
+
+  async function animateEventRelocation(newEvents, sessionAtStart) {
+    const olds = readEventPins();
+    eventsMap = newEvents;
+    buildBoardGrid();
+    renderPlayers();
+    const news = readEventPins();
+    news.forEach(n => { n.pin.style.visibility = 'hidden'; });
+
+    // 같은 종류끼리 가장 가까운 짝부터
+    const pairs = [];
+    const freeOld = new Set(olds), freeNew = new Set(news);
+    const cand = [];
+    olds.forEach(o => news.forEach(n => { if (o.type === n.type) cand.push({ o, n, dist: Math.hypot(o.x - n.x, o.y - n.y) }); }));
+    cand.sort((a, b) => a.dist - b.dist);
+    cand.forEach(c => {
+      if (freeOld.has(c.o) && freeNew.has(c.n)) { pairs.push(c); freeOld.delete(c.o); freeNew.delete(c.n); }
+    });
+
+    const flyers = [];
+    const makeFlyer = (src, x, y) => {
+      const f = document.createElement('div');
+      f.className = 'ev-reloc-flyer';
+      f.style.cssText = src.pin.getAttribute('style') + `;left:${x}px;top:${y}px;bottom:auto;visibility:visible;`;
+      f.innerHTML = src.badge.outerHTML;
+      document.body.appendChild(f);
+      flyers.push(f);
+      return f;
+    };
+    const moves = pairs.map(pr => ({ f: makeFlyer(pr.o, pr.o.x, pr.o.y), o: pr.o, n: pr.n }));
+    const fades = [...freeOld].map(o => ({ f: makeFlyer(o, o.x, o.y) }));
+    const appears = [...freeNew].map(n => ({ f: makeFlyer(n, n.x, n.y), n }));
+    appears.forEach(a => { a.f.style.transform = 'translate(-50%, -50%) scale(0)'; });
+
+    sfxRelocateWhoosh(EVENT_RELOCATE_MS / 1000);
+    const start = performance.now();
+    await new Promise(resolve => {
+      function frame(now) {
+        if (sessionAtStart !== gameSessionId) { resolve(); return; }
+        const tt = Math.min(1, (now - start) / EVENT_RELOCATE_MS);
+        const e = tt < 0.5 ? 2 * tt * tt : 1 - Math.pow(-2 * tt + 2, 2) / 2; // 부드럽게 출발·도착
+        moves.forEach(m => {
+          const dist = Math.hypot(m.n.x - m.o.x, m.n.y - m.o.y);
+          const lift = Math.max(22, Math.min(90, dist * 0.3));
+          const cx = (m.o.x + m.n.x) / 2, cy = Math.min(m.o.y, m.n.y) - lift;
+          const iv = 1 - e;
+          const x = iv * iv * m.o.x + 2 * iv * e * cx + e * e * m.n.x;
+          const y = iv * iv * m.o.y + 2 * iv * e * cy + e * e * m.n.y;
+          const sz = (m.o.d + (m.n.d - m.o.d) * e) / Math.max(1, m.o.d);
+          const sc = sz * (1 + 0.25 * Math.sin(Math.PI * e));
+          m.f.style.left = `${x}px`; m.f.style.top = `${y}px`;
+          m.f.style.transform = `translate(-50%, -50%) scale(${sc.toFixed(3)})`;
+        });
+        fades.forEach(fd => { fd.f.style.transform = `translate(-50%, -50%) scale(${(1 - e).toFixed(3)})`; fd.f.style.opacity = String(1 - e); });
+        appears.forEach(a => { a.f.style.transform = `translate(-50%, -50%) scale(${e.toFixed(3)})`; });
+        if (tt < 1) requestAnimationFrame(frame); else resolve();
+      }
+      requestAnimationFrame(frame);
+    });
+    flyers.forEach(f => f.remove());
+    if (sessionAtStart !== gameSessionId) return;
+    // 착지: 새 자리 핀 표시 + 살짝 튀기
+    news.forEach(n => {
+      n.pin.style.visibility = '';
+      n.pin.classList.add('ev-landed');
+    });
+    sfxRelocateLand();
+    await sleep(240);
+    document.querySelectorAll('#boardGrid .ev-pin.ev-landed').forEach(p => p.classList.remove('ev-landed'));
+  }
+
+  // 이벤트 재배치 소리: 출발 "슝", 착지 "톡"
+  async function sfxRelocateWhoosh(durationSec = 1) {
+    try {
+      const ctx = await resumeAudioContextSafe();
+      if (!ctx || ctx.state !== 'running') return;
+      const now = ctx.currentTime, dur = Math.min(0.7, durationSec);
+      const len = Math.max(1, Math.floor(ctx.sampleRate * dur));
+      const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+      const d = buf.getChannelData(0);
+      for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+      const noise = ctx.createBufferSource(); noise.buffer = buf;
+      const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.setValueAtTime(2.5, now);
+      bp.frequency.setValueAtTime(500, now);
+      bp.frequency.exponentialRampToValueAtTime(2600, now + dur * 0.6);
+      bp.frequency.exponentialRampToValueAtTime(1200, now + dur);
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.0001, now);
+      g.gain.exponentialRampToValueAtTime(0.09, now + dur * 0.45);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+      noise.connect(bp); bp.connect(g); g.connect(ctx.destination);
+      noise.start(now); noise.stop(now + dur + 0.02);
+      setTimeout(() => { try { g.disconnect(); } catch (e) {} }, (dur + 0.2) * 1000);
+    } catch (e) {}
+  }
+  function sfxRelocateLand() { playTone(880, 'sine', 0.07, 0); playTone(1320, 'sine', 0.06, 0.05); }
 
   // 눈/비: 다음 1회 이동은 절반(반올림)
   function applyRainToSteps(p, steps) {
