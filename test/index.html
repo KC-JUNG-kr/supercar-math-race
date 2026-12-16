@@ -1877,7 +1877,21 @@
       background-image: radial-gradient(circle, rgba(0,0,0,0) 45%, rgba(0,0,0,0.55) 46%);
       background-size: 3px 3px;
     }
-    .ad-board-track { position: absolute; inset: 0; overflow: hidden; }
+    .ad-board-track { position: absolute; top: 0; bottom: 0; right: 0; left: var(--ad-label-w, 0px); overflow: hidden; }
+    /* 왼쪽 [광고] 표시: PIT·START 표지와 같은 빨간 표지판 스타일, 흐르는 글씨와 겹치지 않게 고정 */
+    .ad-board-label {
+      position: absolute; left: 6px; top: 50%; transform: translateY(-50%); z-index: 2;
+      height: 22px; padding: 0 7px; display: flex; align-items: center; box-sizing: border-box;
+      border-radius: 4px; border: 1.5px solid #ffffff;
+      background: linear-gradient(180deg, #ff2a1f, #b00500);
+      color: #ffffff; font: italic 900 12px/1 Arial, 'Arial Black', sans-serif; letter-spacing: 0.5px;
+      box-shadow: 0 0 6px rgba(255,42,31,0.55), 0 1px 2px rgba(0,0,0,0.8);
+      white-space: nowrap; pointer-events: none;
+    }
+    .ad-board-label::after {
+      content: ''; position: absolute; right: -7px; top: 3px; bottom: 3px; width: 1px;
+      background: linear-gradient(180deg, transparent, rgba(255,179,0,0.55), transparent);
+    }
     .ad-board-text {
       position: absolute; top: 50%; left: 0; white-space: nowrap;
       font-family: 'Courier New', ui-monospace, monospace; font-size: 22px; font-weight: 900; letter-spacing: 4px;
@@ -1953,6 +1967,7 @@
 
     <!-- 광고판 (문구는 AD_BOARD_TEXT에서 언어별 설정) -->
     <div class="ad-board" id="adBoard" aria-label="Advertisement">
+      <span class="ad-board-label" id="adBoardLabel">광고</span>
       <div class="ad-board-track"><span class="ad-board-text" id="adBoardText">YOUR AD HERE / CONTACT jungkch@naver.com / I LOVE BTS</span></div>
     </div>
 
@@ -3553,10 +3568,21 @@
     pt: 'YOUR AD HERE / CONTACT jungkch@naver.com / I LOVE BTS',
     ja: 'YOUR AD HERE / CONTACT jungkch@naver.com / I LOVE BTS'
   };
+  // 광고판 왼쪽 [광고] 표시 (아이들이 광고임을 알 수 있도록)
+  const AD_BOARD_LABEL = { ko: '광고', en: 'AD', es: 'ANUNCIO', pt: 'ANÚNCIO', ja: '広告' };
   function applyAdBoardText(lang) {
     const code = lang || (typeof config !== 'undefined' && config.lang) || 'ko';
     const el = document.getElementById('adBoardText');
     if (el) el.textContent = AD_BOARD_TEXT[code] || AD_BOARD_TEXT.en || '';
+    const lb = document.getElementById('adBoardLabel');
+    if (lb) {
+      lb.textContent = AD_BOARD_LABEL[code] || AD_BOARD_LABEL.en;
+      // 흐르는 글씨는 표시 오른쪽에서 사라지도록 시작 위치를 맞춤
+      requestAnimationFrame(() => {
+        const board = document.getElementById('adBoard');
+        if (board) board.style.setProperty('--ad-label-w', `${Math.ceil(lb.offsetWidth + 14)}px`);
+      });
+    }
   }
 
   function applyStaticTranslations(langOverride) {
