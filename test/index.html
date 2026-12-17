@@ -1230,7 +1230,7 @@
     background: linear-gradient(180deg, #1f2a3d, #121a29); box-shadow: 0 3px 0 #070a11; }
   .ch-keypad button:active { transform: translateY(2px); box-shadow: 0 1px 0 #070a11; }
   .ch-keypad .k-del { color: #fca5a5; }
-  .ch-keypad .k-ok { background: linear-gradient(180deg, #22c55e, #15803d); color: #fff; border-color: #15803d; }
+  .ch-keypad .k-ok { grid-column: 1 / -1; font-size: 22px; letter-spacing: 4px; background: linear-gradient(180deg, #22c55e, #15803d); color: #fff; border-color: #15803d; }
   .ch-keypad .k-ok:disabled { opacity: 0.4; }
   .ch-pop { position: fixed; inset: 0; z-index: 2600; display: none; align-items: center; justify-content: center; background: rgba(0,0,0,0.6); padding: 16px; }
   .ch-pop.show { display: flex; }
@@ -2153,7 +2153,8 @@
           <button type="button" onclick="chKey('1')">1</button><button type="button" onclick="chKey('2')">2</button><button type="button" onclick="chKey('3')">3</button>
           <button type="button" onclick="chKey('4')">4</button><button type="button" onclick="chKey('5')">5</button><button type="button" onclick="chKey('6')">6</button>
           <button type="button" onclick="chKey('7')">7</button><button type="button" onclick="chKey('8')">8</button><button type="button" onclick="chKey('9')">9</button>
-          <button type="button" class="k-del" onclick="chKey('del')">⌫</button><button type="button" onclick="chKey('0')">0</button><button type="button" class="k-ok" id="chKeyOk" onclick="chKey('ok')">✓</button>
+          <button type="button" class="k-del" onclick="chKey('del')">⌫</button><button type="button" onclick="chKey('0')">0</button><button type="button" class="k-del" onclick="chKey('del')">⌫</button>
+          <button type="button" class="k-ok" id="chKeyOk" onclick="chKey('ok')">입력</button>
         </div>
         <div class="ch-pop" id="chPop">
           <div class="ch-pop-card">
@@ -11066,6 +11067,7 @@
     set('btnModeGame', C.modeGame); set('btnModeChallenge', C.modeChallenge);
     set('lblChNick', C.nickLabel); set('chNickNone', C.nickNone); set('chNickNote', C.nickNote);
     if (appMode === 'challenge') set('btnSettingsStart', C.startBtn);
+    set('chKeyOk', ({ ko: '입력', en: 'ENTER', es: 'ENTRAR', pt: 'ENTRAR', ja: '入力' })[lang || config.lang] || '입력');
   }
   // 설정의 [시작] 버튼이 챌린지 모드일 때
   function startChallengeFromSettings() {
