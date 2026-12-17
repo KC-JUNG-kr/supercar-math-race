@@ -371,6 +371,8 @@
   }
 
   .rank-badge { right: 2px; background: #dc2626; }
+  /* 실시간 1등 (아직 도착 전): 노란 배지 */
+  .rank-badge.live-first { background: #facc15; color: #1f2937; }
   .skip-badge { left: 4px; background: #0284c7; }
   .ai-badge { left: 4px; background: #4f46e5; font-size: 8.5px; }
 
@@ -8597,7 +8599,7 @@
       const rainBadge = p.rainNext ? '<span class="rain-badge">🌧️½</span>' : '';
 
       chip.innerHTML = `
-        ${p.rank ? `<span class="rank-badge">${count === 1 ? L.soloDoneBadge : L.rankText(p.rank)}</span>` : (liveRanks[p.id] ? `<span class="rank-badge">${L.rankText(liveRanks[p.id])}</span>` : '')}
+        ${p.rank ? `<span class="rank-badge">${count === 1 ? L.soloDoneBadge : L.rankText(p.rank)}</span>` : (liveRanks[p.id] ? `<span class="rank-badge${liveRanks[p.id] === 1 ? ' live-first' : ''}">${L.rankText(liveRanks[p.id])}</span>` : '')}
         ${rightBadge}
         ${rainBadge}
         <div class="p-camel-wrap">${getCamelSVG(CAMEL_PALETTE[p.colorIdx], chipCamelSize)}</div>
