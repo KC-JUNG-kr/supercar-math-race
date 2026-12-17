@@ -1194,6 +1194,7 @@
   .ch-needle { filter: drop-shadow(0 0 3px rgba(255,80,40,0.8)); }
   .ch-stepper { display: flex; justify-content: center; gap: 6px; margin: 2px 0 10px; }
   .ch-step, .ch-mylv { border: 1px solid #334158; background: #121a29; color: #e8edf5; border-radius: 9px; padding: 8px 12px; font-weight: 900; font-size: 15px; cursor: pointer; }
+  .ch-step { min-width: 60px; padding-left: 18px; padding-right: 18px; }
   .ch-mylv { border-color: #22c55e; color: #86efac; font-size: 13px; }
   .ch-info { background: rgba(18,24,38,0.92); border: 1px solid #263042; border-radius: 14px; padding: 12px 14px; }
   .ch-info-top { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
@@ -2135,11 +2136,11 @@
       <div id="chMapView">
         <div class="ch-speedo" id="chSpeedo"></div>
         <div class="ch-stepper">
-          <button type="button" class="ch-step" onclick="chStep(-10)">«</button>
-          <button type="button" class="ch-step" onclick="chStep(-1)">◀</button>
+          <button type="button" class="ch-step" onclick="chJump(-1)">−30</button>
+          <button type="button" class="ch-step" onclick="chStep(-1)">−3</button>
           <button type="button" class="ch-mylv" id="chMyLvBtn" onclick="chMyLevel()">내 단계</button>
-          <button type="button" class="ch-step" onclick="chStep(1)">▶</button>
-          <button type="button" class="ch-step" onclick="chStep(10)">»</button>
+          <button type="button" class="ch-step" onclick="chStep(1)">+3</button>
+          <button type="button" class="ch-step" onclick="chJump(1)">+30</button>
         </div>
         <div class="ch-info" id="chInfo"></div>
         <button type="button" class="ch-go" id="chGoBtn" onclick="chTryStart()">도전!</button>
@@ -11172,6 +11173,13 @@
     renderChallengeMap();
   }
   function chStep(d) { sfxClick(); chSetLevel(CH.level + d); }
+  // ±30: 바늘 위치와 상관없이 레벨 테스트 눈금(0·30·60…km/h = 1·10·20…단계)으로만 이동
+  function chJump(dir) {
+    sfxClick();
+    const lv = CH.level;
+    const next = dir > 0 ? Math.floor(lv / 10) * 10 + 10 : Math.ceil(lv / 10) * 10 - 10;
+    chSetLevel(next < 10 ? 1 : next);
+  }
   function chMyLevel() { sfxClick(); chSetLevel(CH.rec.cleared + 1); }
   // 속도계를 누르거나 끌어서 단계 고르기
   (function bindSpeedo() {
