@@ -8499,9 +8499,12 @@
     bar.style.boxSizing = 'border-box';
     bar.style.overflow = 'hidden';
     // 칸 위로 튀어나온 순위/휴식/AI 배지가 잘리지 않도록 위쪽 여백 확보
-    bar.style.paddingTop = '7px';
+    // (1위 배지는 30% 커서 더 위로 올라가므로 14px 확보, 위 박스를 덮어도 됨)
+    bar.style.paddingTop = '14px';
     // 늘어난 여백만큼 위로 당겨서 보이는 간격과 보드 크기는 이전과 동일하게 유지
-    bar.style.marginTop = '-7px';
+    bar.style.marginTop = '-14px';
+    // 위 박스와 겹친 부분이 위 버튼 터치를 막지 않도록 (플레이어 칸은 누르는 기능 없음)
+    bar.style.pointerEvents = 'none';
 
     const minChipW = Math.min(baseChipW, lastChipW);
     const isNarrowChip = minChipW < 96;
