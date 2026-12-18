@@ -8599,7 +8599,7 @@
       const rainBadge = p.rainNext ? '<span class="rain-badge">🌧️½</span>' : '';
 
       chip.innerHTML = `
-        ${p.rank ? `<span class="rank-badge">${count === 1 ? L.soloDoneBadge : L.rankText(p.rank)}</span>` : (liveRanks[p.id] ? `<span class="rank-badge${liveRanks[p.id] === 1 ? ' live-first' : ''}">${L.rankText(liveRanks[p.id])}</span>` : '')}
+        ${p.rank ? `<span class="rank-badge">${count === 1 ? L.soloDoneBadge : L.rankText(p.rank)}</span>` : (liveRanks[p.id] && p.pos > 1 ? `<span class="rank-badge${liveRanks[p.id] === 1 ? ' live-first' : ''}">${L.rankText(liveRanks[p.id])}</span>` : '')}
         ${rightBadge}
         ${rainBadge}
         <div class="p-camel-wrap">${getCamelSVG(CAMEL_PALETTE[p.colorIdx], chipCamelSize)}</div>
