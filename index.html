@@ -11452,6 +11452,23 @@
     CH.timer = setInterval(tick, 50);
   }
   // 답 확인 없이 기록만 하고 [중지] [다음 문제] 팝업
+  // 챌린지에서 푼 문제도 학습 통계(보드게임과 같은 통계)에 기록 — 답할 때마다 1문제씩 (시간 초과 = 틀림, 중지해도 푼 문제까지 기록)
+  function chRecordStat(q, val) {
+    try {
+      const uid = CH.user && CH.user.id;
+      if (!uid || !findRegisteredUser(uid)) return;
+      const oi = opIndexFromSymbol(q.op);
+      if (oi < 0) return;
+      const stats = loadStats();
+      if (!stats[uid]) stats[uid] = {};
+      const key = dateKey(new Date());
+      let arr = stats[uid][key];
+      if (!Array.isArray(arr) || arr.length !== 8) arr = stats[uid][key] = [0, 0, 0, 0, 0, 0, 0, 0];
+      arr[oi * 2] += 1;
+      if (val !== null && val === q.ans) arr[oi * 2 + 1] += 1;
+      saveStats();
+    } catch (e) {}
+  }
   function chSubmit(timedOut) {
     if (CH.busy) return;
     CH.busy = true;
@@ -11459,6 +11476,7 @@
     const q = CH.set[CH.idx];
     const val = timedOut || CH.input === '' ? null : parseInt(CH.input, 10);
     CH.answers[CH.idx] = val;
+    chRecordStat(q, val);
     const C = chL(), last = CH.idx === CH_QUESTIONS - 1;
     document.getElementById('chPopMsg').textContent = val === null ? C.timeUp : C.yourAns(CH.idx + 1, val);
     document.getElementById('chPopMsg').classList.toggle('timeup', val === null);
