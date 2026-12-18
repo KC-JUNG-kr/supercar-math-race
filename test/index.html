@@ -10925,25 +10925,87 @@
     /* 100 */ [3, G.m2x2(10, 99, 10, 99), '87 × 96']
   ];
 
+  // ---- 이미 배운 다른 연산 5문제 섞기 (11단계부터) ----
+  //   주 연산 15문제 + 아래 유형 5문제를 무작위 위치에 섞음 → 한 연산만 20문제 나오는 단계 없음
+  //   섞는 문제는 처음 배울 때보다 어렵게, 그 단계 수준에 맞춤 (시간은 단계 시간 그대로)
+  const CH_MIX_COUNT = 5;
+  const CH_DIV_ALL = [2, 3, 4, 5, 6, 7, 8, 9];
+  // 받아올림·받아내림 있는 두 자리 ± 두 자리 (합이 100 넘는 것, 차가 작은 것 포함)
+  const chExPM = chMix([[0.35, G.a2p2(true)], [0.35, G.a2m2(true)], [0.15, G.over100], [0.15, G.diffSmall]]);
+  const CH_EXTRA = [];
+  [11, 12, 13, 14, 15].forEach(l => { CH_EXTRA[l] = chMix([[0.6, G.add1(18, 1)], [0.4, G.teenPlus1NoCarry]]); });   // 8+7, 13+6
+  CH_EXTRA[21] = G.a2m1(false);                    // 27 − 5  (같은 꼴의 뺄셈)
+  CH_EXTRA[22] = G.a2p1(false);                    // 23 + 4
+  CH_EXTRA[24] = G.a2m1(true);                     // 43 − 7
+  CH_EXTRA[25] = G.a2p1(true);                     // 58 + 6
+  CH_EXTRA[33] = G.a2m2(false);                    // 78 − 35
+  CH_EXTRA[34] = G.a2p2(false);                    // 23 + 45
+  CH_EXTRA[36] = G.a2m2(true);                     // 72 − 38
+  CH_EXTRA[37] = G.a2p2(true);                     // 38 + 47
+  CH_EXTRA[40] = chMix([[0.6, G.a2m2(true)], [0.4, G.diffSmall]]);   // 뺄셈 최소 5문제 보장
+  CH_EXTRA[42] = G.a2m2(true);
+  CH_EXTRA[43] = G.a2m2(true);
+  CH_EXTRA[44] = G.over100;                        // 67 + 58
+  CH_EXTRA[48] = chMix([[0.6, G.a2m2(true)], [0.4, G.diffSmall]]);   // 뺄셈 최소 5문제 보장
+  CH_EXTRA[50] = G.mul([2, 5]);                    // 곱셈 최소 5문제 보장
+  for (let l = 51; l <= 60; l++) CH_EXTRA[l] = chExPM;                // 곱셈 단계: 87+65, 91−56
+  for (let l = 61; l <= 68; l++) CH_EXTRA[l] = chMix([[0.4, G.mulAll()], [0.6, chExPM]]);   // 나눗셈 단계: 곱셈·덧셈·뺄셈
+  CH_EXTRA[69] = chExPM;
+  CH_EXTRA[70] = chExPM;
+  [78, 79, 81, 82, 83].forEach(l => { CH_EXTRA[l] = chMix([[0.4, G.div(CH_DIV_ALL)], [0.6, chExPM]]); });   // 63÷7, 덧셈·뺄셈
+  [84, 85].forEach(l => { CH_EXTRA[l] = chMix([[0.4, G.m2x1(true)], [0.6, chExPM]]); });                   // 27×4, 덧셈·뺄셈
+  CH_EXTRA[86] = chExPM;
+  CH_EXTRA[87] = chExPM;
+  for (let l = 88; l <= 100; l++) CH_EXTRA[l] = chMix([[0.4, G.d2by1], [0.6, chExPM]]);   // 96÷8, 덧셈·뺄셈
+
   function chAnswer(q) {
     if (q.op === '+') return q.a + q.b;
     if (q.op === '−') return q.a - q.b;
     if (q.op === '×') return q.a * q.b;
     return q.a / q.b;
   }
-  // 한 단계 20문제 (같은 문제 없이)
-  function makeChallengeSet(level) {
-    const spec = CH_LEVELS[level];
+  function chBuildSet(level) {
+    const spec = CH_LEVELS[level], extra = CH_EXTRA[level];
     const seen = new Set(), list = [];
-    for (let i = 0; list.length < CH_QUESTIONS && i < 2000; i++) {
-      const q = spec[1]();
-      const key = `${q.a}${q.op}${q.b}`;
-      if (seen.has(key) && i < 1500) continue;
-      seen.add(key);
-      q.ans = chAnswer(q);
-      list.push(q);
+    const take = (gen, count) => {
+      const start = list.length;
+      for (let i = 0; list.length - start < count && i < 2000; i++) {
+        const q = gen();
+        const key = `${q.a}${q.op}${q.b}`;
+        if (seen.has(key) && i < 1500) continue;
+        seen.add(key);
+        q.ans = chAnswer(q);
+        list.push(q);
+      }
+    };
+    if (extra) {
+      take(spec[1], CH_QUESTIONS - CH_MIX_COUNT);
+      take(extra, CH_MIX_COUNT);
+    } else {
+      take(spec[1], CH_QUESTIONS);
     }
+    // 섞는 문제가 어디에 나올지 모르게 순서 섞기
+    for (let i = list.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [list[i], list[j]] = [list[j], list[i]]; }
     return list;
+  }
+  // 한 연산이 가장 많이 나온 수
+  function chMaxOpCount(list) {
+    const c = {};
+    list.forEach(q => { c[q.op] = (c[q.op] || 0) + 1; });
+    return { max: Math.max(...Object.values(c)), kinds: Object.keys(c).length };
+  }
+  // 한 단계 20문제 (같은 문제 없이)
+  //   11단계부터: 한 연산은 최대 15문제 → 다른(이미 배운) 연산이 최소 5문제
+  function makeChallengeSet(level) {
+    let best = null, bestMax = 99;
+    for (let t = 0; t < 80; t++) {
+      const list = chBuildSet(level);
+      const { max, kinds } = chMaxOpCount(list);
+      if (level <= 10 && kinds === 1) return list;          // 1~10단계는 덧셈만
+      if (max <= CH_QUESTIONS - CH_MIX_COUNT) return list;
+      if (max < bestMax) { best = list; bestMax = max; }
+    }
+    return best;
   }
 
   // ---- 챌린지 모드 문구 (5개 언어) ----
