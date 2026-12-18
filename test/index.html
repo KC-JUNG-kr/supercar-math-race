@@ -1190,7 +1190,7 @@
   .ch-spd-num.paid { fill: #ff6b5e; }
   .ch-logo-t { font: 700 8.2px Arial, sans-serif; fill: #c7d0dc; text-anchor: middle; letter-spacing: 0.6px; }
   .ch-logo-t.big { font-size: 9.5px; font-weight: 900; fill: #ffffff; letter-spacing: 0.8px; }
-  .ch-logo-ad { font: 700 5.5px Arial, sans-serif; fill: #7c8799; letter-spacing: 0.4px; }
+  .ch-logo-ad { font: 900 5.8px Arial, sans-serif; fill: #f1f5f9; letter-spacing: 0.6px; text-anchor: middle; dominant-baseline: central; }
   .ch-spd-lv { fill: #ffffff; font: italic 900 30px Arial, sans-serif; text-anchor: middle; }
   .ch-spd-kmh { fill: #ffb300; font: 900 14px Arial, sans-serif; text-anchor: middle; letter-spacing: 1px; }
   .ch-cleared-arc { filter: drop-shadow(0 0 4px rgba(34,197,94,0.7)); }
@@ -11150,8 +11150,10 @@
       s += `<text x="${cx}" y="${top + 22}" class="ch-logo-t big">LOGO</text>`;
       s += `<text x="${cx}" y="${top + 32}" class="ch-logo-t">HERE</text>`;
     }
-    const ax = x0 - 3.5, ay = top + h - 1;
-    s += `<text x="${ax}" y="${ay}" transform="rotate(-90 ${ax} ${ay})" class="ch-logo-ad">AD</text>`;
+    // 광고 표시: 로고 바로 아래 가운데 [AD] 배지 (구글 플레이 가족 정책 — 광고는 게임 그림과 분명히 구분)
+    const by = top + h - 3;
+    s += `<rect x="${cx - 9}" y="${by}" width="18" height="8.5" rx="2" fill="rgba(255,255,255,0.14)" stroke="#c7d0dc" stroke-width="0.6"/>`;
+    s += `<text x="${cx}" y="${by + 4.5}" class="ch-logo-ad">AD</text>`;
     s += `</g>`;
     return s;
   }
