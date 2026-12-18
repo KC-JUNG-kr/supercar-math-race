@@ -11038,7 +11038,12 @@
   function chSaveRec(uid, rec) { const all = chLoadAll(); all[uid] = rec; storageSet(CH_STORE_KEY, JSON.stringify(all)); }
   function chIsPaidLocked(lv) { return lv >= CH_PAID_FROM && !isProUser(); }
   // 일반 단계: 바로 앞 단계를 통과해야 / 레벨 테스트: 언제든
-  function chIsOpen(lv, rec) { return lv === 1 || chIsTest(lv) || rec.cleared >= lv - 1; }
+  // 100단계는 레벨 테스트지만 90단계를 통과해야 도전 가능
+  function chNeedFloor(lv) { return lv === CH_TOTAL_LEVELS ? 90 : lv - 1; }
+  function chIsOpen(lv, rec) {
+    if (lv === CH_TOTAL_LEVELS) return rec.cleared >= 90;
+    return lv === 1 || chIsTest(lv) || rec.cleared >= lv - 1;
+  }
 
   // ---- 설정: [게임 모드] / [챌린지 모드] ----
   let appMode = 'game';
@@ -11159,7 +11164,7 @@
     const best = rec.best[lv];
     let status, cls;
     if (chIsPaidLocked(lv)) { status = C.stPaid; cls = 'locked'; }
-    else if (!chIsOpen(lv, rec)) { status = C.stLocked(lv - 1); cls = 'locked'; }
+    else if (!chIsOpen(lv, rec)) { status = C.stLocked(chNeedFloor(lv)); cls = 'locked'; }
     else if (lv <= rec.cleared) { status = C.stCleared(best !== undefined ? best : '-'); cls = 'cleared'; }
     else { status = chIsTest(lv) ? C.stTest(lv) : C.stOpen; cls = chIsTest(lv) ? 'test' : 'open'; }
     if (chIsTest(lv) && cls !== 'test' && cls !== 'locked') status = `★ ${status}`;
@@ -11208,7 +11213,7 @@
   function chTryStart() {
     const C = chL(), lv = CH.level;
     if (chIsPaidLocked(lv)) { showBigPopup('🔒', C.paidTitle, '', C.paidMsg, 2600, null); return; }
-    if (!chIsOpen(lv, CH.rec)) { showBigPopup('🔒', C.lockedTitle, '', C.stLocked(lv - 1), 2400, null); return; }
+    if (!chIsOpen(lv, CH.rec)) { showBigPopup('🔒', C.lockedTitle, '', C.stLocked(chNeedFloor(lv)), 2400, null); return; }
     sfxClick();
     chBeginLevel(lv);
   }
