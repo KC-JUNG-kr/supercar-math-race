@@ -10930,8 +10930,21 @@
   //   섞는 문제는 처음 배울 때보다 어렵게, 그 단계 수준에 맞춤 (시간은 단계 시간 그대로)
   const CH_MIX_COUNT = 5;
   const CH_DIV_ALL = [2, 3, 4, 5, 6, 7, 8, 9];
-  // 받아올림·받아내림 있는 두 자리 ± 두 자리 (합이 100 넘는 것, 차가 작은 것 포함)
-  const chExPM = chMix([[0.35, G.a2p2(true)], [0.35, G.a2m2(true)], [0.15, G.over100], [0.15, G.diffSmall]]);
+  // 51단계부터 섞는 문제는 '이전 단계에서 그 연산의 가장 어려운 수준' 이상만 출제
+  //  덧셈: 일의 자리 받아올림 + 합이 100 넘음 (87+65)   — 48~50단계 최고 수준
+  const chHardAdd = () => chTry(() => Q(chRnd(20, 99), '+', chRnd(20, 99)), q => q.a + q.b > 100 && chAddCarry(q.a, q.b));
+  //  뺄셈: 받아내림 있는 두 자리 − 두 자리 (91−56, 52−47)
+  const chHardSub = G.a2m2(true);
+  const chExPM = chMix([[0.5, chHardAdd], [0.5, chHardSub]]);
+  //  곱셈(구구단): 6~9단 × 6~9 (8×7)                       — 59단계 최고 수준
+  const chHardMul1 = () => Q(chRnd(6, 9), '×', chRnd(6, 9));
+  //  나눗셈(구구단): 나누는 수 6~9, 몫 6~9 (63÷7)            — 68단계 최고 수준
+  const chHardDiv1 = () => { const d = chRnd(6, 9), q = chRnd(6, 9); return Q(d * q, '÷', d); };
+  //  곱셈: 두 자리 × 6~9, 일의 자리 올림 있음 (36×7)          — 83단계 최고 수준
+  const chHardMul2 = () => chTry(() => Q(chRnd(12, 99), '×', chRnd(6, 9)), q => (q.a % 10) * q.b >= 10);
+  //  나눗셈: 두 자리 ÷ 한 자리, 십의 자리에서 나머지가 생기는 것 (84÷6, 96÷8) — 85단계 최고 수준
+  const chHardDiv2 = () => chTry(() => { const d = chRnd(3, 9), qq = chRnd(10, 33); return Q(d * qq, '÷', d); },
+    q => q.a <= 99 && Math.floor(q.a / 10) % q.b !== 0);
   const CH_EXTRA = [];
   [11, 12, 13, 14, 15].forEach(l => { CH_EXTRA[l] = chMix([[0.6, G.add1(18, 1)], [0.4, G.teenPlus1NoCarry]]); });   // 8+7, 13+6
   CH_EXTRA[21] = G.a2m1(false);                    // 27 − 5  (같은 꼴의 뺄셈)
@@ -10949,14 +10962,14 @@
   CH_EXTRA[48] = chMix([[0.6, G.a2m2(true)], [0.4, G.diffSmall]]);   // 뺄셈 최소 5문제 보장
   CH_EXTRA[50] = G.mul([2, 5]);                    // 곱셈 최소 5문제 보장
   for (let l = 51; l <= 60; l++) CH_EXTRA[l] = chExPM;                // 곱셈 단계: 87+65, 91−56
-  for (let l = 61; l <= 68; l++) CH_EXTRA[l] = chMix([[0.4, G.mulAll()], [0.6, chExPM]]);   // 나눗셈 단계: 곱셈·덧셈·뺄셈
+  for (let l = 61; l <= 68; l++) CH_EXTRA[l] = chMix([[0.4, chHardMul1], [0.6, chExPM]]);   // 나눗셈 단계: 곱셈·덧셈·뺄셈
   CH_EXTRA[69] = chExPM;
   CH_EXTRA[70] = chExPM;
-  [78, 79, 81, 82, 83].forEach(l => { CH_EXTRA[l] = chMix([[0.4, G.div(CH_DIV_ALL)], [0.6, chExPM]]); });   // 63÷7, 덧셈·뺄셈
-  [84, 85].forEach(l => { CH_EXTRA[l] = chMix([[0.4, G.m2x1(true)], [0.6, chExPM]]); });                   // 27×4, 덧셈·뺄셈
+  [78, 79, 81, 82, 83].forEach(l => { CH_EXTRA[l] = chMix([[0.4, chHardDiv1], [0.6, chExPM]]); });   // 63÷7, 덧셈·뺄셈
+  [84, 85].forEach(l => { CH_EXTRA[l] = chMix([[0.4, chHardMul2], [0.6, chExPM]]); });                   // 36×7, 덧셈·뺄셈
   CH_EXTRA[86] = chExPM;
   CH_EXTRA[87] = chExPM;
-  for (let l = 88; l <= 100; l++) CH_EXTRA[l] = chMix([[0.4, G.d2by1], [0.6, chExPM]]);   // 96÷8, 덧셈·뺄셈
+  for (let l = 88; l <= 100; l++) CH_EXTRA[l] = chMix([[0.4, chHardDiv2], [0.6, chExPM]]);   // 84÷6, 덧셈·뺄셈
 
   function chAnswer(q) {
     if (q.op === '+') return q.a + q.b;
