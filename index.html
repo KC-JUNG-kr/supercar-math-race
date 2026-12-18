@@ -373,6 +373,8 @@
   .rank-badge { right: 2px; background: #dc2626; }
   /* 실시간 1등 (아직 도착 전): 노란 배지 */
   .rank-badge.live-first { background: #facc15; color: #1f2937; }
+  /* 1위 배지: 노란색 유지(골인 후에도) + 30% 크게, 위쪽으로 조금 더 올림 */
+  .rank-badge.first-big { font-size: 11.7px; padding: 1px 5px; border-width: 2px; top: -14px; right: 0; z-index: 3; }
   .skip-badge { left: 4px; background: #0284c7; }
   .ai-badge { left: 4px; background: #4f46e5; font-size: 8.5px; }
 
@@ -8497,9 +8499,12 @@
     bar.style.boxSizing = 'border-box';
     bar.style.overflow = 'hidden';
     // 칸 위로 튀어나온 순위/휴식/AI 배지가 잘리지 않도록 위쪽 여백 확보
-    bar.style.paddingTop = '7px';
+    // (1위 배지는 30% 커서 더 위로 올라가므로 14px 확보, 위 박스를 덮어도 됨)
+    bar.style.paddingTop = '14px';
     // 늘어난 여백만큼 위로 당겨서 보이는 간격과 보드 크기는 이전과 동일하게 유지
-    bar.style.marginTop = '-7px';
+    bar.style.marginTop = '-14px';
+    // 위 박스와 겹친 부분이 위 버튼 터치를 막지 않도록 (플레이어 칸은 누르는 기능 없음)
+    bar.style.pointerEvents = 'none';
 
     const minChipW = Math.min(baseChipW, lastChipW);
     const isNarrowChip = minChipW < 96;
@@ -8607,7 +8612,7 @@
       const rainBadge = p.rainNext ? '<span class="rain-badge">🌧️½</span>' : '';
 
       chip.innerHTML = `
-        ${p.rank ? `<span class="rank-badge">${count === 1 ? L.soloDoneBadge : L.rankText(p.rank)}</span>` : (liveRanks[p.id] && p.pos > 1 ? `<span class="rank-badge${liveRanks[p.id] === 1 ? ' live-first' : ''}">${L.rankText(liveRanks[p.id])}</span>` : '')}
+        ${p.rank ? `<span class="rank-badge${p.rank === 1 ? ' live-first first-big' : ''}">${count === 1 ? L.soloDoneBadge : L.rankText(p.rank)}</span>` : (liveRanks[p.id] && p.pos > 1 ? `<span class="rank-badge${liveRanks[p.id] === 1 ? ' live-first first-big' : ''}">${L.rankText(liveRanks[p.id])}</span>` : '')}
         ${rightBadge}
         ${rainBadge}
         <div class="p-camel-wrap">${getCamelSVG(CAMEL_PALETTE[p.colorIdx], chipCamelSize)}</div>
