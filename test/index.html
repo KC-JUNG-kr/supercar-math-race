@@ -11141,12 +11141,11 @@
     const url = currentSpeedoLogo();
     spdLogoShown = url;
     let s = `<g class="ch-spd-logo">`;
-    s += `<rect x="${x0}" y="${top}" width="${w}" height="${h}" rx="6" fill="#0d1420" stroke="#7c8799" stroke-width="0.8"/>`;
+    // 광고 칸 사각형은 속도계 배경과 같게 (보이지 않게) — 글자·로고와 AD 표시만 보임
     if (url) {
       s += `<defs><clipPath id="chLogoClip"><rect x="${x0 + 2}" y="${top + 2}" width="${w - 4}" height="${h - 4}" rx="4.5"/></clipPath></defs>`;
       s += `<image href="${escHtml(url)}" x="${x0 + 3}" y="${top + 3}" width="${w - 6}" height="${h - 6}" preserveAspectRatio="xMidYMid meet" clip-path="url(#chLogoClip)"/>`;
     } else {
-      s += `<rect x="${x0 + 2}" y="${top + 2}" width="${w - 4}" height="${h - 4}" rx="4.5" fill="none" stroke="#2b3547" stroke-width="0.6" stroke-dasharray="2 1.5"/>`;
       s += `<text x="${cx}" y="${top + 12}" class="ch-logo-t">YOUR</text>`;
       s += `<text x="${cx}" y="${top + 22}" class="ch-logo-t big">LOGO</text>`;
       s += `<text x="${cx}" y="${top + 32}" class="ch-logo-t">HERE</text>`;
