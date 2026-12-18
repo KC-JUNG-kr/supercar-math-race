@@ -1245,6 +1245,10 @@
   .ch-btn.ghost { background: transparent; border: 1px solid #3a475f; color: #cbd5e1; }
   .ch-btn.go { background: linear-gradient(180deg, #ff2a1f, #b00500); box-shadow: 0 2px 0 #5a0300; }
   /* 채점 */
+  /* 챌린지 전면광고 전 안내 (1초 동안 화면 터치 막음) */
+  .ch-ad-note { position: fixed; inset: 0; z-index: 2700; display: none; align-items: center; justify-content: center; background: rgba(0,0,0,0.55); }
+  .ch-ad-note.show { display: flex; }
+  .ch-ad-note-card { padding: 14px 20px; border-radius: 12px; background: #121826; border: 1px solid #2a3346; color: #e8edf5; font-weight: 800; font-size: 15px; }
   #chResultBody { text-align: center; }
   .ch-res-band { margin-top: 8px; font-weight: 900; color: #ffd166; }
   .ch-res-score { font: italic 900 72px/1 Arial, sans-serif; margin-top: 6px; }
@@ -2171,6 +2175,7 @@
 
       <div id="chResultView" style="display:none"><div id="chResultBody"></div></div>
     </div>
+    <div class="ch-ad-note" id="chAdNote"><div class="ch-ad-note-card" id="chAdNoteText"></div></div>
   </div>
 
   <div class="overlay" id="settingsModal">
@@ -11208,8 +11213,53 @@
     chBeginLevel(lv);
   }
 
+  // ---- 챌린지 전면광고 ----
+  // 도전(단계 시작) 2회마다 1회. 결과 화면이 나오기 전 / 중지 후 단계 선택 화면에서만 표시.
+  const CH_AD_EVERY = 2;
+  const CH_AD_COUNT_KEY = 'smr_ch_ad_starts';
+  const AD_LAST_SHOWN_KEY = 'smr_ad_last_shown_at';
+  const AD_MIN_GAP_MS = 2 * 60 * 1000;      // 직전 광고(보드게임 포함) 후 2분 안에는 건너뜀
+  const CH_AD_NOTICE_MS = 1000;             // 안내 후 1초 뒤 광고
+  let chAdShowing = false;
+  (function wrapNativeAdResult() {
+    const orig = window.__onNativeAdResult;
+    window.__onNativeAdResult = function (shown) {
+      const ok = shown === true || shown === 'true';
+      if (ok) storageSet(AD_LAST_SHOWN_KEY, String(Date.now()));
+      if (ok && chAdShowing) storageSet(CH_AD_COUNT_KEY, '0');
+      chAdShowing = false;
+      if (typeof orig === 'function') return orig(shown);
+    };
+  })();
+  function chAdCount() { return parseInt(storageGet(CH_AD_COUNT_KEY) || '0', 10) || 0; }
+  function chCountStart() {
+    if (!AD_HOOK_CONFIG.enabled || isNoAdsUser()) return;
+    storageSet(CH_AD_COUNT_KEY, String(chAdCount() + 1));
+  }
+  function chAdDue() {
+    if (!AD_HOOK_CONFIG.enabled || isNoAdsUser() || adHookState.isShowingAd) return false;
+    if (!(window.AndroidBridge && typeof window.AndroidBridge.showInterstitialAd === 'function')) return false;
+    if (chAdCount() < CH_AD_EVERY) return false;
+    const last = parseInt(storageGet(AD_LAST_SHOWN_KEY) || '0', 10) || 0;
+    return Date.now() - last >= AD_MIN_GAP_MS;
+  }
+  // 광고가 필요하면 안내 1초 → 광고 → 닫힌 뒤 next(). 아니면 바로 next().
+  function chMaybeAd(trigger, next) {
+    const go = () => { if (typeof next === 'function') next(); };
+    if (!chAdDue()) { go(); return; }
+    const note = document.getElementById('chAdNote');
+    document.getElementById('chAdNoteText').textContent = getPodiumAdNoticeText();
+    note.classList.add('show');
+    setTimeout(() => {
+      note.classList.remove('show');
+      chAdShowing = true;
+      triggerInterstitialAdHook({ trigger: trigger, challengeStarts: chAdCount() }, go);
+    }, CH_AD_NOTICE_MS);
+  }
+
   // ---- 문제 풀기 ----
   function chBeginLevel(lv) {
+    chCountStart();
     CH.level = lv;
     CH.set = makeChallengeSet(lv);
     CH.idx = 0;
@@ -11297,7 +11347,7 @@
   function chNext() {
     document.getElementById('chPop').classList.remove('show');
     sfxClick();
-    if (CH.idx >= CH_QUESTIONS - 1) { chGrade(); return; }
+    if (CH.idx >= CH_QUESTIONS - 1) { chMaybeAd('challenge_result', chGrade); return; }
     CH.idx++;
     chShowQuestion();
   }
@@ -11309,6 +11359,7 @@
     CH.busy = false;
     renderChallengeMap();
     chShow('chMapView');
+    chMaybeAd('challenge_stop', null);
   }
 
   // ---- 채점 ----
