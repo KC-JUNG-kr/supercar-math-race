@@ -1188,6 +1188,9 @@
   .ch-speedo-svg { display: block; width: 100%; height: auto; }
   .ch-spd-num { fill: #cbd5e1; font: 900 11px Arial, sans-serif; text-anchor: middle; dominant-baseline: central; }
   .ch-spd-num.paid { fill: #ff6b5e; }
+  .ch-logo-t { font: 700 8.2px Arial, sans-serif; fill: #c7d0dc; text-anchor: middle; letter-spacing: 0.6px; }
+  .ch-logo-t.big { font-size: 9.5px; font-weight: 900; fill: #ffffff; letter-spacing: 0.8px; }
+  .ch-logo-ad { font: 700 5.5px Arial, sans-serif; fill: #7c8799; letter-spacing: 0.4px; }
   .ch-spd-lv { fill: #ffffff; font: italic 900 30px Arial, sans-serif; text-anchor: middle; }
   .ch-spd-kmh { fill: #ffb300; font: 900 14px Arial, sans-serif; text-anchor: middle; letter-spacing: 1px; }
   .ch-cleared-arc { filter: drop-shadow(0 0 4px rgba(34,197,94,0.7)); }
@@ -11121,6 +11124,44 @@
 
   // 속도계: 0~300km/h (1단계 = 3km/h), 50단계(150km/h)부터 레드존 = 유료 구간
   const SPD = { cx: 160, cy: 158, r: 122, a0: 135, sweep: 270 };
+  // ---- 속도계 로고 광고 ----
+  //   광고 관리 페이지의 '속도계 로고'(game=supercar, lang=logo)에 지금 시각이 배정된 이미지가 있으면 그 로고,
+  //   없으면 기본 문구 YOUR / LOGO / HERE
+  const SPD_LOGO = { w: 58, h: 40, top: 92 };
+  let spdLogoShown = null;
+  function currentSpeedoLogo() {
+    if (typeof adFeed === 'undefined' || !adFeed || !Array.isArray(adFeed.ads)) return '';
+    const now = adNow();
+    const a = adFeed.ads.find(x => x && x.game === AD_GAME_KEY && x.lang === 'logo' && Array.isArray(x.ranges) && x.ranges.some(r => now >= r[0] && now < r[1]));
+    const url = a ? String(a.text || '').trim() : '';
+    return /^https:\/\/[^\s"'<>]+$/i.test(url) ? url : '';
+  }
+  function renderSpeedoLogo() {
+    const { w, h, top } = SPD_LOGO, cx = SPD.cx, x0 = cx - w / 2;
+    const url = currentSpeedoLogo();
+    spdLogoShown = url;
+    let s = `<g class="ch-spd-logo">`;
+    s += `<rect x="${x0}" y="${top}" width="${w}" height="${h}" rx="6" fill="#0d1420" stroke="#7c8799" stroke-width="0.8"/>`;
+    if (url) {
+      s += `<defs><clipPath id="chLogoClip"><rect x="${x0 + 2}" y="${top + 2}" width="${w - 4}" height="${h - 4}" rx="4.5"/></clipPath></defs>`;
+      s += `<image href="${escHtml(url)}" x="${x0 + 3}" y="${top + 3}" width="${w - 6}" height="${h - 6}" preserveAspectRatio="xMidYMid meet" clip-path="url(#chLogoClip)"/>`;
+    } else {
+      s += `<rect x="${x0 + 2}" y="${top + 2}" width="${w - 4}" height="${h - 4}" rx="4.5" fill="none" stroke="#2b3547" stroke-width="0.6" stroke-dasharray="2 1.5"/>`;
+      s += `<text x="${cx}" y="${top + 12}" class="ch-logo-t">YOUR</text>`;
+      s += `<text x="${cx}" y="${top + 22}" class="ch-logo-t big">LOGO</text>`;
+      s += `<text x="${cx}" y="${top + 32}" class="ch-logo-t">HERE</text>`;
+    }
+    const ax = x0 - 3.5, ay = top + h - 1;
+    s += `<text x="${ax}" y="${ay}" transform="rotate(-90 ${ax} ${ay})" class="ch-logo-ad">AD</text>`;
+    s += `</g>`;
+    return s;
+  }
+  // 배정 시각이 바뀌거나 광고 목록을 새로 받으면 30초 안에 로고 갱신 (단계 선택 화면이 보일 때만)
+  setInterval(() => {
+    const scr = document.getElementById('challengeScreen'), map = document.getElementById('chMapView');
+    if (!scr || !scr.classList.contains('show') || !map || map.style.display === 'none') return;
+    if (currentSpeedoLogo() !== spdLogoShown) renderChallengeMap();
+  }, 30 * 1000);
   function spdAngle(v) { return (SPD.a0 + SPD.sweep * v / CH_TOTAL_LEVELS) * Math.PI / 180; }
   function spdPt(v, r) { const a = spdAngle(v); return [SPD.cx + r * Math.cos(a), SPD.cy + r * Math.sin(a)]; }
   function spdArc(v1, v2, r) {
@@ -11147,6 +11188,8 @@
         s += `<text x="${f(tx)}" y="${f(ty)}" class="ch-spd-num${v >= CH_PAID_FROM ? ' paid' : ''}">${v * 3}</text>`;
       }
     }
+    // 속도계 로고 광고 칸 (바늘 아래에 그림)
+    s += renderSpeedoLogo();
     // 바늘
     const na = spdAngle(lv - 0.5);
     const nx = SPD.cx + (SPD.r - 6) * Math.cos(na), ny = SPD.cy + (SPD.r - 6) * Math.sin(na);
