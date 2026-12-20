@@ -768,6 +768,24 @@
 
   .overlay.show { display: flex; }
 
+  /* ===== 연속 기록 (하루 한 게임 이상) ===== */
+  #streakModal { z-index: 3000; }
+  #streakModal .streak-card { position: relative; width: min(360px, 92vw); min-height: 340px; border-radius: 22px; overflow: hidden; padding: 26px 18px 20px; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+  #streakModal .streak-art { position: absolute; inset: 0; pointer-events: none; }
+  #streakModal .sk-it { position: absolute; display: inline-flex; }
+  #streakModal .sk-emo { font-size: 30px; line-height: 1; }
+  #streakModal .sk-fire { position: relative; font-size: 46px; line-height: 1; }
+  #streakModal .sk-num { position: relative; font: 900 54px/1.05 Arial, 'Noto Sans KR', sans-serif; letter-spacing: 1px; margin-top: 4px; }
+  #streakModal .sk-line { position: relative; font: 900 28px/1.2 Arial, 'Noto Sans KR', sans-serif; margin-top: 6px; }
+  #streakModal .sk-sub { position: relative; font-size: 15px; font-weight: 800; margin-top: 12px; }
+  #streakModal .sk-ok { position: relative; margin-top: 18px; min-width: 150px; padding: 12px 22px; border: 0; border-radius: 14px; color: #fff; font-size: 19px; font-weight: 900; cursor: pointer; }
+  .streak-badge { display: inline-block; vertical-align: middle; margin-right: 8px; padding: 2px 9px; border-radius: 999px; font-size: 0.62em; font-weight: 900; line-height: 1.5; white-space: nowrap; }
+  #streakModal .streak-card { background: radial-gradient(ellipse at 50% 40%, #1d2b52 0%, #0b1226 75%); border: 3px solid #facc15; }
+  #streakModal .sk-num { color: #facc15; text-shadow: 0 3px 0 #7c2d12, 0 0 18px rgba(250,204,21,0.55); }
+  #streakModal .sk-line { color: #ffffff; text-shadow: 0 2px 0 #0b1226; }
+  #streakModal .sk-sub { color: #cbd5e1; }
+  #streakModal .sk-ok { background: linear-gradient(180deg, #ff2a1f, #b00500); box-shadow: 0 3px 0 #5a0300; }
+  .streak-badge { background: linear-gradient(180deg, #facc15, #f59e0b); color: #1f2937; border: 1.5px solid #fff; }
   .modal-card {
     width: 100%;
     max-width: 440px;
@@ -2185,7 +2203,7 @@
 
   <div class="overlay" id="settingsModal">
     <div class="modal-card">
-      <h2 class="modal-title" id="settingsModalTitle">⚙️ 게임 설정</h2>
+      <h2 class="modal-title"><span class="streak-badge" id="streakBadge" style="display:none"></span><span id="settingsModalTitle">⚙️ 게임 설정</span></h2>
       <div class="app-mode-switch" id="appModeSwitch">
         <button type="button" data-mode="game" id="btnModeGame" onclick="setAppMode('game')">🏁 게임 모드</button>
         <button type="button" data-mode="challenge" id="btnModeChallenge" onclick="setAppMode('challenge')">⏱️ 챌린지 모드</button>
@@ -2416,6 +2434,18 @@
   </div>
 
   <!-- 최종 시상식 모달 -->
+  <!-- 연속 기록 팝업 (그날 처음 끝낸 판, 연속 2일 이상) -->
+  <div class="overlay" id="streakModal">
+    <div class="streak-card">
+      <div class="streak-art" id="streakArt"></div>
+      <div class="sk-fire">🔥</div>
+      <div class="sk-num" id="streakNum"></div>
+      <div class="sk-line" id="streakLine"></div>
+      <div class="sk-sub" id="streakSub"></div>
+      <button type="button" class="sk-ok" id="streakOk" onclick="closeStreakModal()">확인</button>
+    </div>
+  </div>
+
   <div class="overlay" id="podiumModal">
     <div class="modal-card">
       <h2 class="modal-title" id="podiumModalTitle">🏆 슈퍼카 레이스 최종 시상식 🏆</h2>
@@ -3972,6 +4002,7 @@
     setTxt('restartBtn', L.btnRestart);
     applyAdBoardText(langOverride);
     if (typeof applyChallengeTexts === 'function') applyChallengeTexts(langOverride);
+    if (typeof renderStreakBadge === 'function') renderStreakBadge(langOverride);
     setTxt('settingsOpenBtn', L.btnSettings);
     setTxt('pickLblPit', L.legPit);
     setTxt('pickLblRain', L.legRain);
@@ -6488,6 +6519,7 @@
     clearTTSQueue();
     tempLang = config.lang;
     syncAppModeUI();
+    renderStreakBadge();
     tempSetupPlayers = JSON.parse(JSON.stringify(players)).sort((a, b) => a.id - b.id);
     openNameComboIdx = -1;
     userRegEditId = null;
@@ -7453,6 +7485,7 @@
   }
 
   function closePodiumAndRestart() {
+    if (maybeShowStreakPopup(closePodiumAndRestart)) return;
     if (firePendingPodiumAd('restart', closePodiumAndRestart)) return;
     sfxClick();
     settingsOpenedFromPodium = false;
@@ -7461,6 +7494,7 @@
   }
 
   function closePodiumAndOpenSettings() {
+    if (maybeShowStreakPopup(closePodiumAndOpenSettings)) return;
     if (firePendingPodiumAd('settings', closePodiumAndOpenSettings)) return;
     sfxClick();
     settingsOpenedFromPodium = true;
@@ -10642,6 +10676,7 @@
   function sleep(ms) { return new Promise(res => setTimeout(res, ms)); }
 
   async function showFinalPodium() {
+    streakMarkPlayed();   // 연속 기록: 한 판 완주
     const sessionAtStart = gameSessionId;
     await waitForTTSFinish();
     if (sessionAtStart !== gameSessionId) return;
@@ -10690,6 +10725,81 @@
       syncPodiumButtonsLayoutAndText();
       announce(L.podiumAnnounce(sorted[0].name), true, false);
     });
+  }
+
+  // ===== 연속 기록: 하루 한 판 이상(보드게임 완주 또는 챌린지 채점) 하면 그날 기록, 기기 기준 =====
+  const STREAK_KEY = 'smr_streak_v1';
+  const STREAK_TXT = {
+    ko: { num: n => `연속 ${n}일`, line: '문제 풀기 성공!', sub: n => `내일도 오면 연속 ${n + 1}일!`, ok: '확인', badge: n => `🔥 연속 ${n}일` },
+    en: { num: n => `${n}-day streak`, line: 'Math practice done!', sub: n => `Come back tomorrow for ${n + 1} days!`, ok: 'OK', badge: n => `🔥 ${n}-day streak` },
+    es: { num: n => `${n} días seguidos`, line: '¡Problemas resueltos!', sub: n => `¡Vuelve mañana: ${n + 1} días!`, ok: 'Aceptar', badge: n => `🔥 ${n} días seguidos` },
+    pt: { num: n => `${n} dias seguidos`, line: 'Problemas resolvidos!', sub: n => `Volte amanhã: ${n + 1} dias!`, ok: 'OK', badge: n => `🔥 ${n} dias seguidos` },
+    ja: { num: n => `${n}日連続`, line: '問題チャレンジ成功！', sub: n => `明日も来れば${n + 1}日連続！`, ok: 'OK', badge: n => `🔥 ${n}日連続` }
+  };
+  const streakT = lang => STREAK_TXT[lang || (config && config.lang)] || STREAK_TXT.en;
+  let streakPopupPending = 0;      // 그날 처음 끝낸 판에서 연속 2일 이상이면 보여줄 일수
+  let streakAfterClose = null;
+  function streakDay(offset) { const d = new Date(); d.setDate(d.getDate() + offset); return dateKey(d); }
+  function streakLoad() {
+    try { const o = JSON.parse(storageGet(STREAK_KEY) || 'null'); if (o && typeof o.last === 'string' && o.count > 0) return o; } catch (e) {}
+    return { last: '', count: 0 };
+  }
+  // 지금 이어지고 있는 연속 일수 (어제나 오늘 했으면 유지, 하루라도 빠지면 0)
+  function streakCurrent() {
+    const o = streakLoad();
+    return (o.last === streakDay(0) || o.last === streakDay(-1)) ? o.count : 0;
+  }
+  // 한 판(또는 챌린지 한 단계)을 끝냈을 때 호출 — 그날 처음이면 +1
+  function streakMarkPlayed() {
+    try {
+      const o = streakLoad(), today = streakDay(0);
+      if (o.last === today) return;
+      const n = o.last === streakDay(-1) ? o.count + 1 : 1;
+      storageSet(STREAK_KEY, JSON.stringify({ last: today, count: n }));
+      if (n >= 2) streakPopupPending = n;
+      renderStreakBadge();
+    } catch (e) {}
+  }
+  function renderStreakBadge(lang) {
+    const el = document.getElementById('streakBadge'); if (!el) return;
+    const n = streakCurrent();
+    el.style.display = n >= 2 ? '' : 'none';
+    el.textContent = n >= 2 ? streakT(lang).badge(n) : '';
+  }
+  function streakArtHTML() {
+    const P = CAMEL_PALETTE, it = [];
+    const add = (x, y, html, rot, op) => it.push(`<span class="sk-it" style="left:${x}%;top:${y}%;transform:translate(-50%,-50%) rotate(${rot || 0}deg);opacity:${op || 0.5}">${html}</span>`);
+    add(16, 13, getCamelSVG(P[0], 62), -18); add(84, 12, getCamelSVG(P[1], 58), 200); add(12, 86, getCamelSVG(P[2], 60), 25);
+    add(88, 86, getCamelSVG(P[3], 64), 160); add(50, 93, getCamelSVG(P[4], 48), 0, 0.35); add(50, 6, getCamelSVG(P[5], 46), 180, 0.35);
+    [['🏁', 8, 48, -10], ['🏁', 92, 48, 10], ['🔧', 32, 16, 15], ['🌧️', 68, 17, 0], ['🌀', 30, 86, 0], ['🚨', 70, 85, 0], ['🚀', 6, 30, -30], ['⏳', 94, 30, 12], ['🚀', 94, 68, 30], ['🌀', 6, 68, 0]]
+      .forEach(([e, x, y, r]) => add(x, y, `<span class="sk-emo">${e}</span>`, r, 0.5));
+    return it.join('');
+  }
+  // 보여줄 연속 기록이 있으면 팝업을 띄우고 true (확인을 누르면 next 실행)
+  function maybeShowStreakPopup(next) {
+    if (streakPopupPending < 2) return false;
+    const n = streakPopupPending;
+    streakPopupPending = 0;
+    // 시상식 5초 자동 광고는 잠시 멈춤 → 팝업 [확인] 뒤 원래 버튼 동작에서 광고가 이어짐
+    if (typeof adHookState !== 'undefined' && adHookState.podiumAdTimer) { clearTimeout(adHookState.podiumAdTimer); adHookState.podiumAdTimer = null; }
+    if (typeof setPodiumAdNotice === 'function') setPodiumAdNotice(false);
+    const T = streakT();
+    document.getElementById('streakArt').innerHTML = streakArtHTML();
+    document.getElementById('streakNum').textContent = T.num(n);
+    document.getElementById('streakLine').textContent = T.line;
+    document.getElementById('streakSub').textContent = T.sub(n);
+    document.getElementById('streakOk').textContent = T.ok;
+    streakAfterClose = typeof next === 'function' ? next : null;
+    document.getElementById('streakModal').classList.add('show');
+    try { sfxFanfare(); } catch (e) {}
+    try { fireConfetti(); } catch (e) {}
+    return true;
+  }
+  function closeStreakModal() {
+    try { sfxClick(); } catch (e) {}
+    document.getElementById('streakModal').classList.remove('show');
+    const f = streakAfterClose; streakAfterClose = null;
+    if (f) f();
   }
 
   function fireConfetti() {
@@ -11510,7 +11620,10 @@
   }
 
   // ---- 채점 ----
+  // 채점 화면 버튼: 연속 기록 팝업이 있으면 먼저 보여주고 [확인] 뒤 원래 동작
+  function chResAction(fn) { if (!maybeShowStreakPopup(fn)) fn(); }
   function chGrade() {
+    streakMarkPlayed();   // 연속 기록: 챌린지 한 단계 채점
     const C = chL(), lv = CH.level;
     let correct = 0;
     const wrong = [];
@@ -11540,9 +11653,9 @@
       ${wrong.length ? `<div class="ch-wrong-title">${escHtml(C.wrongTitle)} (${wrong.length})</div>` : ''}
       <div class="ch-wrong-list">${list}</div>
       <div class="ch-res-btns">
-        <button type="button" class="ch-btn ghost" onclick="chStep(0); chShow('chMapView')">${escHtml(C.toMap)}</button>
-        <button type="button" class="ch-btn" onclick="sfxClick(); chBeginLevel(${lv})">${escHtml(C.retry)}</button>
-        ${canNext ? `<button type="button" class="ch-btn go" onclick="CH.level=${nextLv}; chTryStart()">${escHtml(C.nextLv)}</button>` : ''}
+        <button type="button" class="ch-btn ghost" onclick="chResAction(() => { chStep(0); chShow('chMapView'); })">${escHtml(C.toMap)}</button>
+        <button type="button" class="ch-btn" onclick="chResAction(() => { sfxClick(); chBeginLevel(${lv}); })">${escHtml(C.retry)}</button>
+        ${canNext ? `<button type="button" class="ch-btn go" onclick="chResAction(() => { CH.level=${nextLv}; chTryStart(); })">${escHtml(C.nextLv)}</button>` : ''}
       </div>`;
     if (pass && nextLv <= CH_TOTAL_LEVELS) CH.level = nextLv;
     chShow('chResultView');
