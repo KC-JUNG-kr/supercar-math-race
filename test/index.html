@@ -776,6 +776,7 @@
   #streakModal .sk-emo { font-size: 30px; line-height: 1; }
   #streakModal .sk-fire { position: relative; font-size: 46px; line-height: 1; }
   #streakModal .sk-num { position: relative; font: 900 54px/1.05 Arial, 'Noto Sans KR', sans-serif; letter-spacing: 1px; margin-top: 4px; }
+  #streakModal .sk-num.long { font-size: 34px; }
   #streakModal .sk-line { position: relative; font: 900 28px/1.2 Arial, 'Noto Sans KR', sans-serif; margin-top: 6px; }
   #streakModal .sk-sub { position: relative; font-size: 15px; font-weight: 800; margin-top: 12px; }
   #streakModal .sk-ok { position: relative; margin-top: 18px; min-width: 150px; padding: 12px 22px; border: 0; border-radius: 14px; color: #fff; font-size: 19px; font-weight: 900; cursor: pointer; }
@@ -2448,7 +2449,7 @@
   <div class="overlay" id="streakModal">
     <div class="streak-card">
       <div class="streak-art" id="streakArt"></div>
-      <div class="sk-fire">🔥</div>
+      <div class="sk-fire" id="streakIcon">🔥</div>
       <div class="sk-num" id="streakNum"></div>
       <div class="sk-line" id="streakLine"></div>
       <div class="sk-sub" id="streakSub"></div>
@@ -10686,7 +10687,7 @@
   function sleep(ms) { return new Promise(res => setTimeout(res, ms)); }
 
   async function showFinalPodium() {
-    streakMarkPlayed();   // 연속 기록: 한 판 완주
+    streakMarkPlayed('race');   // 연속 기록: 한 판 완주 (부활 1회)
     const sessionAtStart = gameSessionId;
     await waitForTTSFinish();
     if (sessionAtStart !== gameSessionId) return;
@@ -10748,8 +10749,19 @@
     ja: { num: n => `${n}日連続`, first: '今日の', again: '再スタート！', line: '問題チャレンジ成功！', sub: n => `明日も来れば${n + 1}日連続！`, ok: 'OK', badge: n => n === 1 ? '🔥 1日' : `🔥 ${n}日連続` }
   };
   const streakT = lang => STREAK_TXT[lang || (config && config.lang)] || STREAK_TXT.en;
-  let streakPopupPending = 0;      // 그날 처음 끝낸 판에서 보여줄 연속 일수 (1일부터)
-  let streakPopupRestart = false;  // 끊겼다가 다시 1일째인지
+  // ----- 부활: 어제 하루만 빠졌을 때, 오늘 레이스 완주 + 챌린지(70점 이상) 합쳐 6회면 어제를 되살림 (최근 7일에 1번) -----
+  const REVIVE_NEED = 6, REVIVE_SCORE = 70, REVIVE_EVERY_DAYS = 7;
+  const REVIVE_TXT = {
+    ko: { missTitle: '어제를 놓쳤어요!', missLine: k => `오늘 ${k}번 더 하면`, missSub: n => `어제를 되살려 연속 ${n}일이 돼요!`, progTitle: k => `부활까지 ${k}번!`, progLine: '조금만 더 힘내요!', progSub: p => `레이스 완주 또는 챌린지 70점 이상 (${p}/6)`, lowLine: '챌린지는 70점 이상이어야 1번으로 세요', okTitle: '부활 성공!', okLine: n => `연속 ${n}일`, okSub: '어제가 되살아났어요!', usedSub: '이번 주에는 부활을 이미 썼어요. 내일도 오면 연속 2일!', badge: p => `부활 ${p}/6` },
+    en: { missTitle: 'You missed yesterday!', missLine: k => `Play ${k} more today`, missSub: n => `to save your streak: ${n} days!`, progTitle: k => `${k} more to revive!`, progLine: 'Keep going!', progSub: p => `Finish a race or score 70+ in a challenge (${p}/6)`, lowLine: 'Challenges count only with 70+ points', okTitle: 'Streak revived!', okLine: n => `${n}-day streak`, okSub: 'Yesterday has been saved!', usedSub: 'You already used a revive this week. Come back tomorrow for 2 days!', badge: p => `revive ${p}/6` },
+    es: { missTitle: '¡Te perdiste ayer!', missLine: k => `Juega ${k} veces más hoy`, missSub: n => `y salva tu racha: ¡${n} días!`, progTitle: k => `¡Faltan ${k}!`, progLine: '¡Sigue así!', progSub: p => `Termina una carrera o saca 70+ en un desafío (${p}/6)`, lowLine: 'Los desafíos cuentan con 70+ puntos', okTitle: '¡Racha recuperada!', okLine: n => `${n} días seguidos`, okSub: '¡Ayer se ha salvado!', usedSub: 'Ya usaste una recuperación esta semana. ¡Vuelve mañana: 2 días!', badge: p => `recuperar ${p}/6` },
+    pt: { missTitle: 'Você perdeu ontem!', missLine: k => `Jogue mais ${k} vezes hoje`, missSub: n => `e salve sua sequência: ${n} dias!`, progTitle: k => `Faltam ${k}!`, progLine: 'Continue assim!', progSub: p => `Termine uma corrida ou faça 70+ num desafio (${p}/6)`, lowLine: 'Desafios contam só com 70+ pontos', okTitle: 'Sequência recuperada!', okLine: n => `${n} dias seguidos`, okSub: 'Ontem foi salvo!', usedSub: 'Você já usou uma recuperação esta semana. Volte amanhã: 2 dias!', badge: p => `recuperar ${p}/6` },
+    ja: { missTitle: '昨日をのがしました！', missLine: k => `今日あと${k}回やると`, missSub: n => `昨日がよみがえって${n}日連続！`, progTitle: k => `復活まであと${k}回！`, progLine: 'もう少し！', progSub: p => `レース完走かチャレンジ70点以上 (${p}/6)`, lowLine: 'チャレンジは70点以上で1回になります', okTitle: '復活成功！', okLine: n => `${n}日連続`, okSub: '昨日がよみがえりました！', usedSub: '今週はもう復活を使いました。明日も来れば2日連続！', badge: p => `復活 ${p}/6` }
+  };
+  const reviveT = lang => REVIVE_TXT[lang || (config && config.lang)] || REVIVE_TXT.en;
+  function streakDaysBetween(a, b) { return Math.round((new Date(b + 'T00:00:00') - new Date(a + 'T00:00:00')) / 86400000); }
+  // 보여줄 팝업: {kind: first|normal|restart|used|revStart|revProg|revLow|revOk, ...} — 하루 첫 판, 부활 중에는 매 판
+  let streakPopup = null;
   let streakAfterClose = null;
   function streakDay(offset) { const d = new Date(); d.setDate(d.getDate() + offset); return dateKey(d); }
   function streakLoad() {
@@ -10761,15 +10773,49 @@
     const o = streakLoad();
     return (o.last === streakDay(0) || o.last === streakDay(-1)) ? o.count : 0;
   }
-  // 한 판(또는 챌린지 한 단계)을 끝냈을 때 호출 — 그날 처음이면 +1
-  function streakMarkPlayed() {
+  // 오늘 진행 중인 부활 (없으면 null)
+  function streakReviveToday(o) { o = o || streakLoad(); return o.revive && o.revive.date === streakDay(0) ? o.revive : null; }
+  // 한 판(레이스 완주) 또는 챌린지 한 단계 채점 때 호출 — 그날 처음이면 +1, 부활 중이면 횟수 +1
+  //   kind: 'race' | 'challenge', score: 챌린지 점수 (70점 이상만 부활 1회로 인정)
+  function streakMarkPlayed(kind, score) {
     try {
       const o = streakLoad(), today = streakDay(0);
-      if (o.last === today) return;
-      const n = o.last === streakDay(-1) ? o.count + 1 : 1;
-      storageSet(STREAK_KEY, JSON.stringify({ last: today, count: n }));
-      streakPopupPending = n;
-      streakPopupRestart = n === 1 && o.count > 0;   // 전에 기록이 있었는데 끊긴 경우
+      const counts = kind === 'race' || (typeof score === 'number' && score >= REVIVE_SCORE);
+      if (o.last === today) {
+        const rv = streakReviveToday(o);
+        if (!rv) return;                                  // 오늘 이미 기록됨, 부활 진행 없음
+        if (counts) rv.progress = (rv.progress || 0) + 1;
+        if (rv.progress >= REVIVE_NEED) {                 // 부활 성공: 그저께까지 + 어제 + 오늘
+          o.count = rv.base + 2; o.lastRevive = today; o.revive = null;
+          streakPopup = { kind: 'revOk', n: o.count };
+        } else {
+          streakPopup = { kind: counts ? 'revProg' : 'revLow', left: REVIVE_NEED - rv.progress, p: rv.progress };
+        }
+        storageSet(STREAK_KEY, JSON.stringify(o));
+        renderStreakBadge();
+        return;
+      }
+      let n;
+      if (o.last === streakDay(-1)) {                     // 어제도 함 → 이어짐
+        n = o.count + 1; o.revive = null;
+        streakPopup = { kind: n >= 2 ? 'normal' : 'first', n };
+      } else if (o.last === streakDay(-2) && o.count > 0) {  // 어제 하루만 빠짐 → 부활 도전 (최근 7일에 1번)
+        n = 1;
+        const allowed = !o.lastRevive || streakDaysBetween(o.lastRevive, today) >= REVIVE_EVERY_DAYS;
+        if (allowed) {
+          const p0 = counts ? 1 : 0;
+          o.revive = { date: today, base: o.count, progress: p0 };
+          streakPopup = { kind: 'revStart', left: REVIVE_NEED - p0, target: o.count + 2 };
+        } else {
+          o.revive = null;
+          streakPopup = { kind: 'used', n: 1 };
+        }
+      } else {                                            // 처음이거나 이틀 이상 빠짐
+        n = 1; o.revive = null;
+        streakPopup = { kind: o.count > 0 ? 'restart' : 'first', n: 1 };
+      }
+      o.last = today; o.count = n;
+      storageSet(STREAK_KEY, JSON.stringify(o));
       renderStreakBadge();
     } catch (e) {}
   }
@@ -10777,7 +10823,8 @@
     const el = document.getElementById('streakBadge'); if (!el) return;
     const n = streakCurrent();
     el.style.visibility = n >= 1 ? 'visible' : 'hidden';
-    el.textContent = n >= 1 ? streakT(lang).badge(n) : '';
+    const rv = streakReviveToday();
+    el.textContent = n >= 1 ? streakT(lang).badge(n) + (rv ? ' · ' + reviveT(lang).badge(rv.progress || 0) : '') : '';
     // 제목이 길어(언어) 왼쪽 칸이 너무 좁으면 배지를 제목 위 왼쪽 줄로 내림 (제목은 계속 가운데)
     //   1) 한 줄로 들어가면 한 줄  2) 띄어쓰기에서 두 줄로 깔끔히 들어가면 두 줄  3) 안 되면 제목 위 왼쪽 줄
     requestAnimationFrame(() => {
@@ -10804,22 +10851,35 @@
   }
   // 보여줄 연속 기록이 있으면 팝업을 띄우고 true (확인을 누르면 next 실행) — 하루 첫 판만
   function maybeShowStreakPopup(next) {
-    if (streakPopupPending < 1) return false;
-    const n = streakPopupPending, restart = streakPopupRestart;
-    streakPopupPending = 0; streakPopupRestart = false;
+    if (!streakPopup) return false;
+    const P = streakPopup;
+    streakPopup = null;
     // 시상식 5초 자동 광고는 잠시 멈춤 → 팝업 [확인] 뒤 원래 버튼 동작에서 광고가 이어짐
     if (typeof adHookState !== 'undefined' && adHookState.podiumAdTimer) { clearTimeout(adHookState.podiumAdTimer); adHookState.podiumAdTimer = null; }
     if (typeof setPodiumAdNotice === 'function') setPodiumAdNotice(false);
-    const T = streakT();
+    const T = streakT(), R = reviveT();
+    let icon = '🔥', num, line, sub;
+    if (P.kind === 'normal') { num = T.num(P.n); line = T.line; sub = T.sub(P.n); }
+    else if (P.kind === 'first') { num = T.first; line = T.line; sub = T.sub(1); }
+    else if (P.kind === 'restart') { num = T.again; line = T.line; sub = T.sub(1); }
+    else if (P.kind === 'used') { num = T.again; line = T.line; sub = R.usedSub; }
+    else if (P.kind === 'revStart') { icon = '😢'; num = R.missTitle; line = R.missLine(P.left); sub = R.missSub(P.target); }
+    else if (P.kind === 'revProg') { icon = '💪'; num = R.progTitle(P.left); line = R.progLine; sub = R.progSub(P.p); }
+    else if (P.kind === 'revLow') { icon = '💪'; num = R.progTitle(P.left); line = R.lowLine; sub = R.progSub(P.p); }
+    else { icon = '🎉'; num = R.okTitle; line = R.okLine(P.n); sub = R.okSub; }   // revOk
     document.getElementById('streakArt').innerHTML = streakArtHTML();
-    document.getElementById('streakNum').textContent = n >= 2 ? T.num(n) : (restart ? T.again : T.first);
-    document.getElementById('streakLine').textContent = T.line;
-    document.getElementById('streakSub').textContent = T.sub(n);
+    document.getElementById('streakIcon').textContent = icon;
+    const numEl = document.getElementById('streakNum');
+    numEl.textContent = num;
+    numEl.classList.toggle('long', String(num).length > 7);   // 긴 제목은 글씨를 줄여 한 줄에
+    document.getElementById('streakLine').textContent = line;
+    document.getElementById('streakSub').textContent = sub;
     document.getElementById('streakOk').textContent = T.ok;
     streakAfterClose = typeof next === 'function' ? next : null;
     document.getElementById('streakModal').classList.add('show');
-    try { sfxFanfare(); } catch (e) {}
-    try { fireConfetti(); } catch (e) {}
+    const happy = P.kind !== 'revStart' && P.kind !== 'revLow';
+    if (happy) { try { sfxFanfare(); } catch (e) {} try { fireConfetti(); } catch (e) {} }
+    else { try { sfxClick(); } catch (e) {} }
     return true;
   }
   function closeStreakModal() {
@@ -11650,7 +11710,6 @@
   // 채점 화면 버튼: 연속 기록 팝업이 있으면 먼저 보여주고 [확인] 뒤 원래 동작
   function chResAction(fn) { if (!maybeShowStreakPopup(fn)) fn(); }
   function chGrade() {
-    streakMarkPlayed();   // 연속 기록: 챌린지 한 단계 채점
     const C = chL(), lv = CH.level;
     let correct = 0;
     const wrong = [];
@@ -11660,6 +11719,7 @@
       else wrong.push({ q, a });
     });
     const score = correct * 5;
+    streakMarkPlayed('challenge', score);   // 연속 기록: 챌린지 한 단계 채점 (70점 이상이면 부활 1회)
     const pass = correct >= CH_PASS_CORRECT;
     const rec = CH.rec;
     rec.best[lv] = Math.max(rec.best[lv] || 0, score);
