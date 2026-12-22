@@ -1267,6 +1267,16 @@
   .ch-keypad .k-del { color: #fca5a5; }
   .ch-keypad .k-ok { grid-column: 1 / -1; font-size: 22px; letter-spacing: 4px; background: linear-gradient(180deg, #22c55e, #15803d); color: #fff; border-color: #15803d; }
   .ch-keypad .k-ok:disabled { opacity: 0.4; }
+  #chAiCheck { z-index: 2650; }
+  #chAiCheck .ai-card { max-width: 340px; width: 100%; text-align: center; }
+  #chAiCheck .ai-title { font-size: 19px; font-weight: 900; color: #facc15; }
+  #chAiCheck .ai-sub { margin-top: 6px; font-size: 14px; font-weight: 700; color: #e2e8f0; white-space: pre-line; }
+  #chAiCheck .ai-field { position: relative; height: 190px; margin-top: 12px; border-radius: 14px; background: rgba(255,255,255,0.07); border: 2px dashed rgba(255,255,255,0.25); touch-action: none; overflow: hidden; }
+  #chAiCheck #chAiBtns { margin-top: 16px; }
+  #chAiCheck .ai-target { position: absolute; width: 70px; height: 70px; margin: -35px 0 0 -35px; border-radius: 50%; border: 3px dashed #facc15; display: flex; align-items: center; justify-content: center; font-size: 28px; background: rgba(250,204,21,0.12); }
+  #chAiCheck .ai-target.hit { background: rgba(34,197,94,0.35); border-color: #22c55e; }
+  #chAiCheck .ai-piece { position: absolute; width: 64px; height: 64px; margin: -32px 0 0 -32px; display: flex; align-items: center; justify-content: center; cursor: grab; touch-action: none; filter: drop-shadow(0 3px 4px rgba(0,0,0,0.5)); }
+  #chAiCheck .ai-piece svg { width: 60px; height: 60px; pointer-events: none; }
   .ch-pop { position: fixed; inset: 0; z-index: 2600; display: none; align-items: center; justify-content: center; background: rgba(0,0,0,0.6); padding: 16px; }
   .ch-pop.show { display: flex; }
   .ch-pop-card { width: min(340px, 92vw); background: #121826; border: 1px solid #2a3346; border-radius: 16px; padding: 18px; text-align: center; box-shadow: 0 10px 30px rgba(0,0,0,0.6); }
@@ -2236,6 +2246,14 @@
       </div>
 
       <div id="chResultView" style="display:none"><div id="chResultBody"></div></div>
+    </div>
+    <div class="ch-pop" id="chAiCheck">
+      <div class="ch-pop-card ai-card">
+        <div class="ai-title" id="chAiTitle"></div>
+        <div class="ai-sub" id="chAiSub"></div>
+        <div class="ai-field" id="chAiField"><div class="ai-target" id="chAiTarget">🏁</div><div class="ai-piece" id="chAiPiece"></div></div>
+        <div class="ch-pop-btns" id="chAiBtns" style="display:none"><button type="button" class="ch-btn go" id="chAiOk" onclick="chAiStopOk()"></button></div>
+      </div>
     </div>
     <div class="ch-ad-note" id="chAdNote"><div class="ch-ad-note-card" id="chAdNoteText"></div></div>
   </div>
@@ -11073,11 +11091,16 @@
     }
     // 상위 x% 이내: 같은 단계 사람들은 그중 가장 좋은 자리로, 최소 1%
     const x = Math.max(1, Math.min(100, Math.ceil((d.higher + 1) * 100 / total - 1e-9)));
+    // 상위 1% 안에서는 0.1% 단위로 (0.1~0.9%). 그림(바늘·낙타)은 그대로 1% 자리
+    const xs = x === 1 ? String(Math.max(1, Math.ceil((d.higher + 1) * 1000 / total - 1e-9)) / 10) : String(x);
     body.innerHTML = meLine +
-      `<div class="rk-rank">${escHtml(T.top(x))}</div>` +
+      `<div class="rk-rank">${escHtml(T.top(xs))}</div>` +
       rankVisualHTML() +
       `<div class="rk-total">${escHtml(total >= RANK_SHOW_TOTAL_FROM ? T.total(total) : T.world)}</div>`;
-    rankAnimate(x, () => { try { if (x <= 10) { sfxFanfare(); fireConfetti(); } } catch (e) {} });
+    rankAnimate(x, () => {
+      const n = document.getElementById('rkNum'); if (n) n.textContent = xs + '%';
+      try { if (x <= 10) { sfxFanfare(); fireConfetti(); } } catch (e) {}
+    });
   }
 
   function fireConfetti() {
@@ -11781,6 +11804,7 @@
     CH.set = makeChallengeSet(lv);
     CH.idx = 0;
     CH.answers = [];
+    chAiReset();
     chShow('chQuizView');
     document.getElementById('chQuizBand').textContent = `${chL().bands[chBandIdx(lv)]} · Lv.${lv}${chIsTest(lv) ? ' ★' : ''}`;
     document.getElementById('chPop').classList.remove('show');
@@ -11800,6 +11824,7 @@
     document.getElementById('chQNum').textContent = chL().qOf(CH.idx + 1, CH_QUESTIONS);
     document.getElementById('chEq').textContent = `${q.a} ${q.op} ${q.b} = ?`;
     chRenderInput();
+    CH.qShownAt = performance.now();
     chStartTimer(CH_LEVELS[CH.level][0]);
   }
   function chRenderInput() {
@@ -11810,6 +11835,7 @@
   }
   function chKey(k) {
     if (CH.busy) return;
+    chAiNoteKey();
     if (k === 'del') CH.input = CH.input.slice(0, -1);
     else if (k === 'ok') { if (CH.input) chSubmit(false); return; }
     else if (CH.input.length < 4) CH.input = (CH.input === '0' ? '' : CH.input) + k;
@@ -11860,7 +11886,110 @@
       arr[oi * 2] += 1;
       if (val !== null && val === q.ans) arr[oi * 2 + 1] += 1;
       saveStats();
+      if (CH.ai) CH.ai.stats.push([key, oi, val !== null && val === q.ans]);
     } catch (e) {}
+  }
+  const CH_AI_TXT = {
+    ko: { title: '잠깐! 확인할게요 🙂', sub: '자동차를 끌어서 🏁 동그라미 안에 놓아 주세요.', stopTitle: '이 단계를 멈췄어요', stopSub: '사람이 직접 풀지 않은 것 같은 입력이 감지되었어요.\n이번 도전은 기록·통계·순위에 넣지 않아요.', ok: '확인' },
+    en: { title: 'Wait! Quick check 🙂', sub: 'Drag the car into the 🏁 circle.', stopTitle: 'This level was stopped', stopSub: "We noticed inputs that don't look like a person solving.\nThis try won't count for records, stats or ranking.", ok: 'OK' },
+    es: { title: '¡Espera! Una comprobación 🙂', sub: 'Arrastra el coche al círculo 🏁.', stopTitle: 'Este nivel se detuvo', stopSub: 'Detectamos entradas que no parecen de una persona.\nEste intento no cuenta para récords, estadísticas ni ranking.', ok: 'Aceptar' },
+    pt: { title: 'Espere! Uma verificação 🙂', sub: 'Arraste o carro para o círculo 🏁.', stopTitle: 'Este nível foi interrompido', stopSub: 'Detectamos entradas que não parecem de uma pessoa.\nEsta tentativa não conta para recordes, estatísticas nem ranking.', ok: 'OK' },
+    ja: { title: 'ちょっと確認します 🙂', sub: '車をドラッグして🏁の丸に入れてください。', stopTitle: 'このステージを止めました', stopSub: '人が解いていないような入力を見つけました。\n今回の挑戦は記録・統計・ランキングに入りません。', ok: 'OK' }
+  };
+  // ---- AI 대리 풀이 방지 (80단계 이상) ----
+  //  의심: ① 사람이 누르지 않은 입력  ② 연속 3문제를 각각 0.8초 안에 맞힘  ③ 맞힌 8문제의 답하는 시간이 거의 같음(표준편차 0.15초 미만)
+  //  1차 → 멈추고 캐릭터 끌어 놓기 확인, 2차 → 단계 중지 (기록·통계·순위 제외)
+  const CH_AI_FROM = 80, CH_AI_FAST_MS = 800, CH_AI_FAST_RUN = 3, CH_AI_UNI_N = 8, CH_AI_UNI_SD = 150;
+  let chLastTrustedAt = 0;
+  ['pointerdown', 'touchstart', 'mousedown', 'keydown', 'click'].forEach(t => document.addEventListener(t, e => { if (e.isTrusted) chLastTrustedAt = performance.now(); }, true));
+  const chAiOn = () => CH.level >= CH_AI_FROM;
+  function chAiReset() { CH.ai = { strikes: 0, times: [], untrusted: false, stats: [] }; }
+  function chAiNoteKey() { if (chAiOn() && CH.ai && performance.now() - chLastTrustedAt > 400) CH.ai.untrusted = true; }
+  // 답할 때마다: 의심이면 true
+  function chAiSuspicious(q, val) {
+    if (!chAiOn() || !CH.ai) return false;
+    const ms = performance.now() - (CH.qShownAt || 0), ok = val !== null && val === q.ans;
+    const a = CH.ai;
+    if (a.untrusted) return true;
+    a.times.push(ok ? ms : null);
+    const recent = a.times.slice(-CH_AI_FAST_RUN);
+    if (recent.length === CH_AI_FAST_RUN && recent.every(t => t !== null && t < CH_AI_FAST_MS)) return true;
+    const okTimes = a.times.filter(t => t !== null).slice(-CH_AI_UNI_N);
+    if (okTimes.length === CH_AI_UNI_N) {
+      const m = okTimes.reduce((x, y) => x + y, 0) / okTimes.length;
+      const sd = Math.sqrt(okTimes.reduce((x, y) => x + (y - m) * (y - m), 0) / okTimes.length);
+      if (sd < CH_AI_UNI_SD) return true;
+    }
+    return false;
+  }
+  // 1차: 끌어 놓기 확인 → 통과하면 then()
+  function chAiShowCheck(then) {
+    const L = CH_AI_TXT[config.lang] || CH_AI_TXT.en;
+    const box = document.getElementById('chAiCheck'), field = document.getElementById('chAiField');
+    const piece = document.getElementById('chAiPiece'), target = document.getElementById('chAiTarget');
+    document.getElementById('chAiTitle').textContent = L.title;
+    document.getElementById('chAiSub').textContent = L.sub;
+    document.getElementById('chAiBtns').style.display = 'none';
+    field.style.display = '';
+    piece.innerHTML = getCamelSVG(CAMEL_PALETTE[0], 60);
+    target.classList.remove('hit');
+    box.classList.add('show');
+    const W = field.clientWidth || 300, H = field.clientHeight || 190;
+    const tx = W * (0.62 + Math.random() * 0.24), ty = H * (0.25 + Math.random() * 0.5);
+    let px = W * 0.16, py = H * (0.3 + Math.random() * 0.4);
+    target.style.left = tx + 'px'; target.style.top = ty + 'px';
+    const place = () => { piece.style.left = px + 'px'; piece.style.top = py + 'px'; };
+    place();
+    let drag = null, done = false;
+    const pt = e => { const r = field.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+    const cleanup = () => { piece.onpointerdown = null; field.onpointermove = null; field.onpointerup = field.onpointercancel = null; };
+    piece.onpointerdown = e => {
+      if (done) return;
+      if (!e.isTrusted) { done = true; cleanup(); box.classList.remove('show'); chAiStop(); return; }
+      const [x, y] = pt(e); drag = { dx: px - x, dy: py - y, moves: 0 };
+      try { piece.setPointerCapture(e.pointerId); } catch (err) {}
+      e.preventDefault();
+    };
+    field.onpointermove = e => {
+      if (!drag || done) return;
+      if (!e.isTrusted) return;
+      const [x, y] = pt(e); px = Math.max(0, Math.min(W, x + drag.dx)); py = Math.max(0, Math.min(H, y + drag.dy)); drag.moves++; place();
+      target.classList.toggle('hit', Math.hypot(px - tx, py - ty) < 30);
+    };
+    field.onpointerup = field.onpointercancel = e => {
+      if (!drag || done) return;
+      const okDrop = e.isTrusted && drag.moves >= 3 && Math.hypot(px - tx, py - ty) < 30;
+      drag = null;
+      if (!okDrop) return;
+      done = true; cleanup();
+      try { playTone(880, 'sine', 0.1, 0); } catch (err) {}
+      setTimeout(() => { box.classList.remove('show'); if (CH.ai) { CH.ai.times = []; CH.ai.untrusted = false; } then(); }, 350);
+    };
+  }
+  // 2차: 단계 중지, 이번 도전의 통계 되돌림
+  function chAiStop() {
+    chStopTimer();
+    document.getElementById('chPop').classList.remove('show');
+    try {
+      const uid = CH.user && CH.user.id, stats = loadStats();
+      (CH.ai && CH.ai.stats || []).forEach(([key, i, ok]) => {
+        const arr = stats[uid] && stats[uid][key];
+        if (Array.isArray(arr)) { arr[i * 2] = Math.max(0, arr[i * 2] - 1); if (ok) arr[i * 2 + 1] = Math.max(0, arr[i * 2 + 1] - 1); }
+      });
+      saveStats();
+    } catch (e) {}
+    const L = CH_AI_TXT[config.lang] || CH_AI_TXT.en;
+    document.getElementById('chAiTitle').textContent = L.stopTitle;
+    document.getElementById('chAiSub').textContent = L.stopSub;
+    document.getElementById('chAiField').style.display = 'none';
+    document.getElementById('chAiOk').textContent = L.ok;
+    document.getElementById('chAiBtns').style.display = '';
+    document.getElementById('chAiCheck').classList.add('show');
+    CH.busy = true;
+  }
+  function chAiStopOk() {
+    document.getElementById('chAiCheck').classList.remove('show');
+    chStop();
   }
   function chSubmit(timedOut) {
     if (CH.busy) return;
@@ -11870,6 +11999,15 @@
     const val = timedOut || CH.input === '' ? null : parseInt(CH.input, 10);
     CH.answers[CH.idx] = val;
     chRecordStat(q, val);
+    if (!timedOut && chAiSuspicious(q, val)) {
+      CH.ai.strikes++;
+      if (CH.ai.strikes >= 2) { chAiStop(); return; }
+      chAiShowCheck(() => chShowPop(val));
+      return;
+    }
+    chShowPop(val);
+  }
+  function chShowPop(val) {
     const C = chL(), last = CH.idx === CH_QUESTIONS - 1;
     document.getElementById('chPopMsg').textContent = val === null ? C.timeUp : C.yourAns(CH.idx + 1, val);
     document.getElementById('chPopMsg').classList.toggle('timeup', val === null);
