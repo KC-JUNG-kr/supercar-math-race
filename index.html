@@ -1300,6 +1300,33 @@
   .ch-wa { color: #fca5a5; font-size: 13px; white-space: nowrap; }
   .ch-all-right { margin-top: 16px; font-size: 18px; font-weight: 900; color: #86efac; }
   .ch-res-btns { display: flex; gap: 8px; margin-top: 16px; flex-wrap: wrap; }
+  /* ===== 세계 순위 ===== */
+  .ch-rank-btn { display: block; width: 100%; margin-top: 10px; padding: 12px; border-radius: 12px; border: 1.5px solid #38bdf8; background: rgba(56,189,248,0.12); color: #bae6fd; font-size: 16px; font-weight: 900; cursor: pointer; }
+  #rankModal { z-index: 2800; }
+  #rankModal .rank-card { width: min(380px, 94vw); max-height: 92vh; overflow-y: auto; border-radius: 20px; padding: 18px 16px 16px; box-sizing: border-box; text-align: center; background: #101828; border: 2px solid #38bdf8; color: #e8edf5; }
+  #rankModal .rk-title { font-size: 20px; font-weight: 900; }
+  #rankModal .rk-me { margin-top: 6px; font-size: 12.5px; color: #93a0b5; }
+  #rankModal .rk-of { margin-top: 12px; font-size: 16px; font-weight: 800; color: #cbd5e1; }
+  #rankModal .rk-rank { margin-top: 12px; white-space: nowrap; font: 900 40px/1.1 Arial, 'Noto Sans KR', sans-serif; color: #facc15; text-shadow: 0 0 14px rgba(250,204,21,0.45); }
+  #rankModal .rk-vis { display: block; width: 100%; max-width: 320px; margin: 12px auto 0; border-radius: 14px; overflow: hidden; }
+  #rankModal .rk-tick { font: 800 10px Arial, sans-serif; fill: #e2e8f0; text-anchor: middle; dominant-baseline: central; }
+  #rankModal .rk-tick.gold { fill: #facc15; }
+  #rankModal .rk-unit { font: 900 11px Arial, sans-serif; fill: #64748b; text-anchor: middle; letter-spacing: 2px; }
+  #rankModal .rk-num { font: italic 900 30px Arial, sans-serif; fill: #ffffff; text-anchor: middle; }
+  #rankModal .rk-grid { display: grid; grid-template-columns: repeat(10, 1fr); gap: 3px; margin: 14px auto 0; max-width: 300px; }
+  #rankModal .rk-cell { aspect-ratio: 1; border-radius: 5px; display: flex; align-items: center; justify-content: center; font-size: 15px; line-height: 1; }
+  #rankModal .rk-cell.up { background: #334155; opacity: 0.75; }
+  #rankModal .rk-cell.same { background: #a16207; }
+  #rankModal .rk-cell.down { background: #166534; }
+  #rankModal .rk-cell.me { background: #facc15; box-shadow: 0 0 0 2px #fff, 0 0 10px rgba(250,204,21,0.9); transform: scale(1.12); position: relative; z-index: 1; }
+  #rankModal .rk-legend { display: flex; justify-content: center; flex-wrap: wrap; gap: 4px 12px; margin-top: 10px; font-size: 12.5px; font-weight: 700; }
+  #rankModal .rk-legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 4px; vertical-align: -1px; }
+  #rankModal .rk-total { margin-top: 8px; font-size: 12px; color: #93a0b5; }
+  #rankModal .rk-msg { margin: 22px 0 8px; font-size: 17px; font-weight: 800; line-height: 1.5; }
+  #rankModal .rk-sub { font-size: 13px; color: #93a0b5; }
+  #rankModal .rk-close { margin-top: 16px; min-width: 140px; padding: 11px 20px; border: 0; border-radius: 12px; background: #2563eb; color: #fff; font-size: 16px; font-weight: 900; cursor: pointer; }
+  #rankModal .rk-spin { width: 34px; height: 34px; margin: 26px auto 10px; border-radius: 50%; border: 4px solid #334155; border-top-color: #38bdf8; animation: rkSpin 0.9s linear infinite; }
+  @keyframes rkSpin { to { transform: rotate(360deg); } }
   .ch-res-btns .ch-btn { flex: 1 1 30%; }
   /* 시간 내 문제 풀기 */
   .time-limit-select { margin-left: 8px; padding: 2px 6px; min-width: 64px; }
@@ -2182,6 +2209,7 @@
         </div>
         <div class="ch-info" id="chInfo"></div>
         <button type="button" class="ch-go" id="chGoBtn" onclick="chTryStart()">도전!</button>
+        <button type="button" class="ch-rank-btn" id="chRankBtnMap" onclick="openRankModal()">🌍 세계 순위 확인</button>
       </div>
 
       <div id="chQuizView" style="display:none">
@@ -2210,6 +2238,15 @@
       <div id="chResultView" style="display:none"><div id="chResultBody"></div></div>
     </div>
     <div class="ch-ad-note" id="chAdNote"><div class="ch-ad-note-card" id="chAdNoteText"></div></div>
+  </div>
+
+  <!-- 세계 순위 (챌린지) -->
+  <div class="overlay" id="rankModal">
+    <div class="rank-card">
+      <div class="rk-title" id="rankTitle">🌍 세계 순위</div>
+      <div id="rankBody"></div>
+      <button type="button" class="rk-close" id="rankClose" onclick="closeRankModal()">닫기</button>
+    </div>
   </div>
 
   <div class="overlay" id="settingsModal">
@@ -4014,6 +4051,7 @@
     applyAdBoardText(langOverride);
     if (typeof applyChallengeTexts === 'function') applyChallengeTexts(langOverride);
     if (typeof renderStreakBadge === 'function') renderStreakBadge(langOverride);
+    if (typeof rankApplyTexts === 'function') rankApplyTexts(langOverride);
     setTxt('settingsOpenBtn', L.btnSettings);
     setTxt('pickLblPit', L.legPit);
     setTxt('pickLblRain', L.legRain);
@@ -10889,6 +10927,159 @@
     if (f) f();
   }
 
+  // ===== 세계 순위 (낙타·수퍼카 공통 서버, 별명마다 익명 번호 + 숨은 비밀 키) =====
+  //   서버로 보내는 것: 익명 번호, 비밀 키, 게임 종류, 최고 통과 단계 (별명은 보내지 않음)
+  const RANK_URL = 'https://script.google.com/macros/s/AKfycbyUgg8kHTPupFpTaq9EcSgAaS-mK7r1hhATSeqw8_g1IjqnsTb4X4v65R-_0--JNkoU/exec';
+  const RANK_GAME = 'supercar';
+  const RANK_ICON = '🏎️';
+  const RANK_IDENT_KEY = 'smr_rank_ident_v1';
+  const RANK_MIN_SHOW = 10;          // 이보다 적게 모이면 순위 대신 '모으는 중'
+  const RANK_IDENT_DAYS = 30;        // 이 기간 넘게 순위 확인을 안 했으면 새 번호
+  const RANK_SHOW_TOTAL_FROM = 100;  // 이 이상 모이면 실제 참여 인원도 작게 표시
+  const RANK_TXT = {
+    ko: { btn: '🌍 세계 순위 확인', title: '🌍 세계 순위', loading: '순위를 불러오는 중…', top: x => `상위 ${x}% 이내`, me: (name, id, lv) => `${name} · 내 번호 ${id} · 최고 ${lv}`, up: '나보다 위', same: '같은 단계', down: '아래', per: '(100명 기준)', total: n => `최근 30일 동안 ${n.toLocaleString()}명 참여`, world: '전 세계 친구들과 비교 중', gathering: '아직 친구들을 모으는 중이에요!', gatherSub: '조금 더 모이면 순위를 보여줄게요.', offline: '지금은 순위를 확인할 수 없어요.\n인터넷 연결을 확인해 주세요.', noUser: '별명을 먼저 골라 주세요.', close: '닫기' },
+    en: { btn: '🌍 Check World Ranking', title: '🌍 World Ranking', loading: 'Loading the ranking…', top: x => `Top ${x}%`, me: (name, id, lv) => `${name} · My ID ${id} · Best ${lv}`, up: 'Above me', same: 'Same level', down: 'Below', per: '(per 100)', total: n => `${n.toLocaleString()} players in the last 30 days`, world: 'Comparing with friends around the world', gathering: 'Still gathering friends!', gatherSub: "We'll show the ranking when more players join.", offline: "Can't check the ranking now.\nPlease check your internet connection.", noUser: 'Please choose a nickname first.', close: 'Close' },
+    es: { btn: '🌍 Ver ranking mundial', title: '🌍 Ranking mundial', loading: 'Cargando el ranking…', top: x => `Top ${x} %`, me: (name, id, lv) => `${name} · Mi número ${id} · Mejor ${lv}`, up: 'Por encima', same: 'Mismo nivel', down: 'Por debajo', per: '(de 100)', total: n => `${n.toLocaleString()} jugadores en los últimos 30 días`, world: 'Comparando con amigos de todo el mundo', gathering: '¡Aún estamos reuniendo amigos!', gatherSub: 'Mostraremos el ranking cuando haya más jugadores.', offline: 'No se puede ver el ranking ahora.\nRevisa tu conexión a internet.', noUser: 'Elige primero un apodo.', close: 'Cerrar' },
+    pt: { btn: '🌍 Ver ranking mundial', title: '🌍 Ranking mundial', loading: 'Carregando o ranking…', top: x => `Top ${x}%`, me: (name, id, lv) => `${name} · Meu número ${id} · Melhor ${lv}`, up: 'Acima', same: 'Mesmo nível', down: 'Abaixo', per: '(de 100)', total: n => `${n.toLocaleString()} jogadores nos últimos 30 dias`, world: 'Comparando com amigos do mundo todo', gathering: 'Ainda estamos reunindo amigos!', gatherSub: 'Mostraremos o ranking quando houver mais jogadores.', offline: 'Não é possível ver o ranking agora.\nVerifique sua conexão com a internet.', noUser: 'Escolha um apelido primeiro.', close: 'Fechar' },
+    ja: { btn: '🌍 世界ランキングを見る', title: '🌍 世界ランキング', loading: 'ランキングを読み込み中…', top: x => `上位${x}%以内`, me: (name, id, lv) => `${name} · 番号 ${id} · 最高 ${lv}`, up: '自分より上', same: '同じ段階', down: '下', per: '（100人あたり）', total: n => `最近30日で${n.toLocaleString()}人が参加`, world: '世界の友だちとくらべています', gathering: 'まだ友だちを集めています！', gatherSub: 'もう少し集まったら順位を見せます。', offline: '今はランキングを確認できません。\nインターネット接続を確認してください。', noUser: '先にニックネームを選んでください。', close: '閉じる' }
+  };
+  const rankT = lang => RANK_TXT[lang || (config && config.lang)] || RANK_TXT.en;
+  function rankApplyTexts(lang) {
+    const T = rankT(lang), b = document.getElementById('chRankBtnMap');
+    if (b) b.textContent = T.btn;
+  }
+  // 별명(내부 ID)마다 익명 번호 + 비밀 키 (기기에만 저장)
+  function rankRand(n) {
+    const a = new Uint8Array(n);
+    try { crypto.getRandomValues(a); } catch (e) { for (let i = 0; i < n; i++) a[i] = Math.floor(Math.random() * 256); }
+    return a;
+  }
+  function rankNewIdent() {
+    const r = rankRand(36), ab = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
+    const num = ((r[0] << 8 | r[1]) % 10000).toString().padStart(4, '0');
+    const id = num + String.fromCharCode(97 + (r[2] % 26));
+    let key = ''; for (let i = 4; i < 36; i++) key += ab[r[i] % 64];
+    return { id, key };
+  }
+  function rankLoadIdents() { try { return JSON.parse(storageGet(RANK_IDENT_KEY) || '{}') || {}; } catch (e) { return {}; } }
+  function rankIdentFor(uid, fresh) {
+    const all = rankLoadIdents();
+    const old = all[uid], stale = old && old.at && (Date.now() - old.at > RANK_IDENT_DAYS * 86400000);
+    if (fresh || stale || !old || !/^\d{4}[a-z]$/.test(old.id || '')) { all[uid] = rankNewIdent(); storageSet(RANK_IDENT_KEY, JSON.stringify(all)); }
+    return all[uid];
+  }
+  async function rankSubmit(uid, level) {
+    for (let attempt = 0; attempt < 6; attempt++) {
+      const ident = rankIdentFor(uid, attempt > 0);
+      const ctl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+      const timer = setTimeout(() => { try { ctl && ctl.abort(); } catch (e) {} }, 15000);
+      let d;
+      try {
+        // text/plain 으로 보내야 브라우저 사전 확인 없이 앱스크립트에 바로 전달됨
+        const res = await fetch(RANK_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'submit', id: ident.id, key: ident.key, game: RANK_GAME, level }), signal: ctl ? ctl.signal : undefined });
+        d = await res.json();
+      } finally { clearTimeout(timer); }
+      if (d && d.ok) {
+        try { const all = rankLoadIdents(); if (all[uid] && all[uid].id === ident.id) { all[uid].at = Date.now(); storageSet(RANK_IDENT_KEY, JSON.stringify(all)); } } catch (e) {}
+        return Object.assign({ myId: ident.id }, d);
+      }
+      if (d && (d.error === 'duplicate' || d.error === 'expired')) continue;     // 다른 사람이 쓰는 번호 / 30일 지난 번호 → 새 번호로 다시
+      throw new Error((d && d.error) || 'fail');
+    }
+    throw new Error('duplicate');
+  }
+  // 미리보기: test 주소 뒤에 ?rankdemo=49 (상위 49%) / ?rankdemo=few (모으는 중). 서버에는 아무것도 보내지 않음
+  function rankDemo() {
+    try {
+      if (!/test/i.test(location.pathname)) return null;
+      const v = new URLSearchParams(location.search).get('rankdemo');
+      if (!v) return null;
+      if (v === 'few') return { ok: true, myId: '0000a', total: 6, higher: 2, same: 1, lower: 3 };
+      const x = Math.max(1, Math.min(100, parseInt(v, 10) || 1));
+      return { ok: true, myId: '0000a', total: 1000, higher: x * 10 - 1, same: 1, lower: 1000 - x * 10 };
+    } catch (e) { return null; }
+  }
+  function rankLevelName(lv) {
+    const C = chL();
+    return typeof C.lvName === 'function' ? C.lvName(lv) : `Lv.${lv}`;
+  }
+  // ----- 수퍼카: 거꾸로 된 속도계 (왼쪽 100% → 오른쪽 1%), 바늘 = 상위 x% -----
+  const RKS = { cx: 160, cy: 128, r: 106, a0: 135, sweep: 270 };
+  const rkAng = rank => (RKS.a0 + (100 - rank) / 99 * RKS.sweep) * Math.PI / 180;
+  const rkXY = (rank, rr) => [RKS.cx + rr * Math.cos(rkAng(rank)), RKS.cy + rr * Math.sin(rkAng(rank))];
+  function rkArc(r1, r2, rr) {
+    const [x1, y1] = rkXY(r1, rr), [x2, y2] = rkXY(r2, rr);
+    const large = Math.abs(r1 - r2) / 99 * RKS.sweep > 180 ? 1 : 0;
+    return `M${x1.toFixed(1)} ${y1.toFixed(1)} A${rr} ${rr} 0 ${large} 1 ${x2.toFixed(1)} ${y2.toFixed(1)}`;
+  }
+  function rankVisualHTML() {
+    let s = `<svg class="rk-vis" viewBox="0 0 320 250" id="rkVis">`;
+    s += `<circle cx="${RKS.cx}" cy="${RKS.cy}" r="${RKS.r + 10}" fill="#0b1226" stroke="#334155" stroke-width="2"/>`;
+    s += `<path d="${rkArc(100, 1, RKS.r - 6)}" fill="none" stroke="#1e293b" stroke-width="12" stroke-linecap="round"/>`;
+    s += `<path d="${rkArc(10, 1, RKS.r - 6)}" fill="none" stroke="#facc15" stroke-width="12" stroke-linecap="round" opacity="0.9"/>`;   // 1~10등 금색
+    s += `<path id="rkAbove" d="" fill="none" stroke="#64748b" stroke-width="12" opacity="0.55"/>`;            // 나보다 위 구간
+    s += `<path id="rkMine" d="" fill="none" stroke="#22c55e" stroke-width="12" stroke-linecap="round"/>`;     // 100등~나
+    for (let k = 100; k >= 1; k--) {
+      const major = k === 100 || k === 1 || k % 10 === 0;
+      if (!major && k % 5 !== 0) continue;
+      const [x1, y1] = rkXY(k, RKS.r - 16), [x2, y2] = rkXY(k, RKS.r - (major ? 28 : 22));
+      s += `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="${k <= 10 ? '#facc15' : '#cbd5e1'}" stroke-width="${major ? 2.2 : 1.2}"/>`;
+      if (major) { const [tx, ty] = rkXY(k, RKS.r - 42); s += `<text x="${tx.toFixed(1)}" y="${ty.toFixed(1)}" class="rk-tick${k <= 10 ? ' gold' : ''}">${k}</text>`; }
+    }
+    s += `<text x="${RKS.cx}" y="${RKS.cy + 62}" class="rk-unit">TOP</text>`;
+    s += `<g id="rkNeedle"><line x1="0" y1="0" x2="${RKS.r - 20}" y2="0" stroke="#ff3b2f" stroke-width="4" stroke-linecap="round" style="filter:drop-shadow(0 0 4px rgba(255,59,47,0.8))"/><line x1="0" y1="0" x2="-16" y2="0" stroke="#ff3b2f" stroke-width="5" stroke-linecap="round"/></g>`;
+    s += `<circle cx="${RKS.cx}" cy="${RKS.cy}" r="11" fill="#1f2937" stroke="#ff3b2f" stroke-width="3"/>`;
+    s += `<text x="${RKS.cx}" y="${RKS.cy + 40}" class="rk-num" id="rkNum">100</text>`;
+    s += `</svg>`;
+    return s;
+  }
+  function rankSetV(v) {   // v: 지금 바늘이 가리키는 등수 (100 → 내 등수)
+    const n = document.getElementById('rkNeedle'); if (!n) return;
+    n.setAttribute('transform', `translate(${RKS.cx},${RKS.cy}) rotate(${(rkAng(v) * 180 / Math.PI).toFixed(2)})`);
+    document.getElementById('rkMine').setAttribute('d', v < 99.9 ? rkArc(100, v, RKS.r - 6) : '');
+    document.getElementById('rkAbove').setAttribute('d', v > 1.1 ? rkArc(v, 1, RKS.r - 6) : '');
+    document.getElementById('rkNum').textContent = Math.round(v) + '%';
+  }
+  // 100등에서 바늘이 올라가 내 등수에서 멈춤
+  function rankAnimate(rank, done) {
+    const dur = 1600, t0 = performance.now();
+    rankSetV(100);
+    const step = now => {
+      const k = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - k, 3);
+      rankSetV(100 - (100 - rank) * e);
+      if (k < 1) requestAnimationFrame(step); else if (done) done();
+    };
+    requestAnimationFrame(step);
+  }
+  function closeRankModal() { try { sfxClick(); } catch (e) {} document.getElementById('rankModal').classList.remove('show'); }
+  async function openRankModal() {
+    try { sfxClick(); } catch (e) {}
+    const T = rankT(), body = document.getElementById('rankBody');
+    document.getElementById('rankTitle').textContent = T.title;
+    document.getElementById('rankClose').textContent = T.close;
+    document.getElementById('rankModal').classList.add('show');
+    if (!CH.user) { body.innerHTML = `<div class="rk-msg">${escHtml(T.noUser)}</div>`; return; }
+    body.innerHTML = `<div class="rk-spin"></div><div class="rk-sub">${escHtml(T.loading)}</div>`;
+    const uid = CH.user.id, name = CH.user.name || '', level = Math.max(0, Math.min(CH_TOTAL_LEVELS, (chGetRec(uid).cleared) || 0));
+    let d;
+    try { d = rankDemo() || await rankSubmit(uid, level); }
+    catch (e) { body.innerHTML = `<div class="rk-msg">📡</div><div class="rk-sub" style="white-space:pre-line">${escHtml(T.offline)}</div>`; return; }
+    if (!document.getElementById('rankModal').classList.contains('show')) return;
+    const meLine = `<div class="rk-me">${escHtml(T.me(name, d.myId, rankLevelName(level)))}</div>`;
+    const total = d.total || 0;
+    if (total < RANK_MIN_SHOW) {
+      body.innerHTML = meLine + `<div class="rk-msg">${RANK_ICON} ${escHtml(T.gathering)}</div><div class="rk-sub">${escHtml(T.gatherSub)}</div>`;
+      return;
+    }
+    // 상위 x% 이내: 같은 단계 사람들은 그중 가장 좋은 자리로, 최소 1%
+    const x = Math.max(1, Math.min(100, Math.ceil((d.higher + 1) * 100 / total - 1e-9)));
+    body.innerHTML = meLine +
+      `<div class="rk-rank">${escHtml(T.top(x))}</div>` +
+      rankVisualHTML() +
+      `<div class="rk-total">${escHtml(total >= RANK_SHOW_TOTAL_FROM ? T.total(total) : T.world)}</div>`;
+    rankAnimate(x, () => { try { if (x <= 10) { sfxFanfare(); fireConfetti(); } } catch (e) {} });
+  }
+
   function fireConfetti() {
     const canvas = document.getElementById('confettiCanvas');
     if (!canvas) return;
@@ -11743,7 +11934,8 @@
         <button type="button" class="ch-btn ghost" onclick="chResAction(() => { chStep(0); chShow('chMapView'); })">${escHtml(C.toMap)}</button>
         <button type="button" class="ch-btn" onclick="chResAction(() => { sfxClick(); chBeginLevel(${lv}); })">${escHtml(C.retry)}</button>
         ${canNext ? `<button type="button" class="ch-btn go" onclick="chResAction(() => { CH.level=${nextLv}; chTryStart(); })">${escHtml(C.nextLv)}</button>` : ''}
-      </div>`;
+      </div>
+      <button type="button" class="ch-rank-btn" onclick="chResAction(() => openRankModal())">${escHtml(rankT().btn)}</button>`;
     if (pass && nextLv <= CH_TOTAL_LEVELS) CH.level = nextLv;
     chShow('chResultView');
   }
