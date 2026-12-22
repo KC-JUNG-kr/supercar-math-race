@@ -1267,6 +1267,31 @@
   .ch-keypad .k-del { color: #fca5a5; }
   .ch-keypad .k-ok { grid-column: 1 / -1; font-size: 22px; letter-spacing: 4px; background: linear-gradient(180deg, #22c55e, #15803d); color: #fff; border-color: #15803d; }
   .ch-keypad .k-ok:disabled { opacity: 0.4; }
+  .start-share-btn { display: block; width: 100%; margin-top: 8px; padding: 9px 14px; border-radius: 12px; border: 1.5px solid rgba(255,255,255,0.35); background: rgba(255,255,255,0.1); color: #fff; font-size: 14px; font-weight: 800; cursor: pointer; }
+  .ch-share-btn { display: block; width: 100%; margin-top: 8px; padding: 11px; border-radius: 12px; border: 1.5px solid #a78bfa; background: rgba(167,139,250,0.14); color: #ddd6fe; font-size: 15px; font-weight: 900; cursor: pointer; }
+  #rankModal .ch-share-btn { max-width: 280px; margin: 12px auto 0; }
+  #shareGate { position: fixed; inset: 0; z-index: 3000; display: none; align-items: center; justify-content: center; background: rgba(0,0,0,0.65); padding: 16px; }
+  #shareGate.show { display: flex; }
+  #shareGate .sg-card { width: 100%; max-width: 330px; background: #ffffff; color: #1f2937; border-radius: 18px; padding: 20px 18px; text-align: center; box-shadow: 0 10px 30px rgba(0,0,0,0.4); }
+  #shareGate .sg-title { font-size: 18px; font-weight: 900; }
+  #shareGate .sg-sub { margin-top: 6px; font-size: 13.5px; color: #4b5563; white-space: pre-line; }
+  #shareGate .sg-word { margin-top: 12px; font-size: 22px; font-weight: 900; color: #7c3aed; }
+  #shareGate input { margin-top: 10px; width: 120px; padding: 10px; font-size: 22px; font-weight: 900; text-align: center; border: 2px solid #c4b5fd; border-radius: 10px; }
+  #shareGate .sg-err { min-height: 18px; margin-top: 6px; font-size: 13px; font-weight: 700; color: #dc2626; }
+  #shareGate .sg-btns { display: flex; gap: 8px; margin-top: 8px; }
+  #shareGate .sg-btns button { flex: 1; padding: 11px; border: 0; border-radius: 10px; font-size: 15px; font-weight: 900; cursor: pointer; }
+  #shareGate .sg-cancel { background: #e5e7eb; color: #374151; }
+  #shareGate .sg-ok { background: #7c3aed; color: #fff; }
+  #chAiCheck { z-index: 2650; }
+  #chAiCheck .ai-card { max-width: 340px; width: 100%; text-align: center; }
+  #chAiCheck .ai-title { font-size: 19px; font-weight: 900; color: #facc15; }
+  #chAiCheck .ai-sub { margin-top: 6px; font-size: 14px; font-weight: 700; color: #e2e8f0; white-space: pre-line; }
+  #chAiCheck .ai-field { position: relative; height: 190px; margin-top: 12px; border-radius: 14px; background: rgba(255,255,255,0.07); border: 2px dashed rgba(255,255,255,0.25); touch-action: none; overflow: hidden; }
+  #chAiCheck #chAiBtns { margin-top: 16px; }
+  #chAiCheck .ai-target { position: absolute; width: 70px; height: 70px; margin: -35px 0 0 -35px; border-radius: 50%; border: 3px dashed #facc15; display: flex; align-items: center; justify-content: center; font-size: 28px; background: rgba(250,204,21,0.12); }
+  #chAiCheck .ai-target.hit { background: rgba(34,197,94,0.35); border-color: #22c55e; }
+  #chAiCheck .ai-piece { position: absolute; width: 64px; height: 64px; margin: -32px 0 0 -32px; display: flex; align-items: center; justify-content: center; cursor: grab; touch-action: none; filter: drop-shadow(0 3px 4px rgba(0,0,0,0.5)); }
+  #chAiCheck .ai-piece svg { width: 60px; height: 60px; pointer-events: none; }
   .ch-pop { position: fixed; inset: 0; z-index: 2600; display: none; align-items: center; justify-content: center; background: rgba(0,0,0,0.6); padding: 16px; }
   .ch-pop.show { display: flex; }
   .ch-pop-card { width: min(340px, 92vw); background: #121826; border: 1px solid #2a3346; border-radius: 16px; padding: 18px; text-align: center; box-shadow: 0 10px 30px rgba(0,0,0,0.6); }
@@ -2130,6 +2155,7 @@
 
       <div class="start-footer">
         <button type="button" class="start-go-btn" onclick="enterSettingsFromStart()">🏎️ Start</button>
+        <button type="button" class="start-share-btn" id="startShareBtn" onclick="shareOpen('app')">📤 Share</button>
       </div>
     </div>
   </section>
@@ -2169,7 +2195,7 @@
     <!-- 실시간 중계 바 (박스 3) -->
     <div class="caster-box">
       <span class="caster-badge" id="casterBadge">LIVE 중계</span>
-      <span id="casterText">슈퍼카 레이스에 오신 것을 환영합니다!</span>
+      <span id="casterText">Supercar Math Race에 오신 것을 환영합니다!</span>
     </div>
 
     <!-- 하단 조작 패널 (박스 4) -->
@@ -2237,10 +2263,28 @@
 
       <div id="chResultView" style="display:none"><div id="chResultBody"></div></div>
     </div>
+    <div class="ch-pop" id="chAiCheck">
+      <div class="ch-pop-card ai-card">
+        <div class="ai-title" id="chAiTitle"></div>
+        <div class="ai-sub" id="chAiSub"></div>
+        <div class="ai-field" id="chAiField"><div class="ai-target" id="chAiTarget">🏁</div><div class="ai-piece" id="chAiPiece"></div></div>
+        <div class="ch-pop-btns" id="chAiBtns" style="display:none"><button type="button" class="ch-btn go" id="chAiOk" onclick="chAiStopOk()"></button></div>
+      </div>
+    </div>
     <div class="ch-ad-note" id="chAdNote"><div class="ch-ad-note-card" id="chAdNoteText"></div></div>
   </div>
 
   <!-- 세계 순위 (챌린지) -->
+  <div id="shareGate" onclick="if(event.target===this)shareClose()">
+    <div class="sg-card">
+      <div class="sg-title" id="sgTitle"></div>
+      <div class="sg-sub" id="sgSub"></div>
+      <div class="sg-word" id="sgWord"></div>
+      <input type="text" inputmode="numeric" maxlength="3" id="sgInput" autocomplete="off">
+      <div class="sg-err" id="sgErr"></div>
+      <div class="sg-btns"><button type="button" class="sg-cancel" id="sgCancel" onclick="shareClose()"></button><button type="button" class="sg-ok" id="sgOk" onclick="shareConfirm()"></button></div>
+    </div>
+  </div>
   <div class="overlay" id="rankModal">
     <div class="rank-card">
       <div class="rk-title" id="rankTitle">🌍 세계 순위</div>
@@ -2253,8 +2297,8 @@
     <div class="modal-card">
       <h2 class="modal-title settings-title-row"><span class="streak-slot"><span class="streak-badge" id="streakBadge" style="visibility:hidden"></span></span><span id="settingsModalTitle">⚙️ 게임 설정</span><span class="streak-slot"></span></h2>
       <div class="app-mode-switch" id="appModeSwitch">
-        <button type="button" data-mode="game" id="btnModeGame" onclick="setAppMode('game')">🏁 게임 모드</button>
-        <button type="button" data-mode="challenge" id="btnModeChallenge" onclick="setAppMode('challenge')">⏱️ 챌린지 모드</button>
+        <button type="button" data-mode="game" id="btnModeGame" onclick="setAppMode('game')">🏁 보드게임</button>
+        <button type="button" data-mode="challenge" id="btnModeChallenge" onclick="setAppMode('challenge')">⏱️ 스피드 챌린지</button>
       </div>
 
       <div class="setting-group keep-in-challenge">
@@ -2496,7 +2540,7 @@
 
   <div class="overlay" id="podiumModal">
     <div class="modal-card">
-      <h2 class="modal-title" id="podiumModalTitle">🏆 슈퍼카 레이스 최종 시상식 🏆</h2>
+      <h2 class="modal-title" id="podiumModalTitle">🏆 Supercar Math Race 최종 시상식 🏆</h2>
       <div class="podium-list" id="podiumList"></div>
       <div class="podium-actions">
         <button type="button" class="action-btn" id="btnRestartSame" onclick="closePodiumAndRestart()">🔄 같은 설정으로 다시 하기</button>
@@ -3519,7 +3563,7 @@
   const RACE_I18N = {
     ko: {
       pageTitle: 'Supercar Math Race',
-      casterWelcome: '슈퍼카 레이스에 오신 것을 환영합니다!',
+      casterWelcome: 'Supercar Math Race에 오신 것을 환영합니다!',
       lblPlayers: '2. 참가자 설정 (자동차 색상 클릭 시 변경)',
       lblBoard: '3. 서킷 · 랩 · 이벤트 (섹터당 0~3개 랜덤)',
       lblCircuit: '서킷',
@@ -3543,7 +3587,7 @@
       rainApplied: (orig, steps) => `눈비 때문에 ${orig}칸 대신 ${steps}칸만 이동합니다.`,
       relocateTitle: '선두 랩 완료!',
       relocateMsg: (name, lap) => `${name} 님이 ${lap}랩을 완료했습니다! 이벤트 칸이 새로 배치됩니다.`,
-      podiumTitle: '🏆 슈퍼카 레이스 최종 시상식 🏆',
+      podiumTitle: '🏆 Supercar Math Race 최종 시상식 🏆',
       podiumLast: '완주',
       evPhrase: {
         pit: (n) => `${n} 님이 피트에 들어가 한 번 쉽니다.`,
@@ -3578,7 +3622,7 @@
       rainApplied: (orig, steps) => `Rain and snow: moving ${steps} instead of ${orig}.`,
       relocateTitle: 'Leader Lap Complete!',
       relocateMsg: (name, lap) => `${name} completed lap ${lap}! The event spaces are being rearranged.`,
-      podiumTitle: '🏆 Supercar Race Final Podium 🏆',
+      podiumTitle: '🏆 Supercar Math Race Final Podium 🏆',
       podiumLast: 'Finished',
       evPhrase: {
         pit: (n) => `${n} pits and sits out one turn.`,
@@ -3659,7 +3703,7 @@
     },
     ja: {
       pageTitle: 'Supercar Math Race',
-      casterWelcome: 'スーパーカーレースへようこそ！',
+      casterWelcome: 'Supercar Math Raceへようこそ！',
       lblPlayers: '2. 参加者設定（車の色をタップで変更）',
       lblBoard: '3. サーキット・周回・イベント（セクターごとに0〜3個ランダム）',
       lblCircuit: 'サーキット',
@@ -3683,7 +3727,7 @@
       rainApplied: (orig, steps) => `雨と雪のため、${orig}マスではなく${steps}マスだけ進みます。`,
       relocateTitle: '先頭が1周完了！',
       relocateMsg: (name, lap) => `${name}さんが${lap}周を完了しました！イベントマスが新しく配置されます。`,
-      podiumTitle: '🏆 スーパーカーレース最終表彰式 🏆',
+      podiumTitle: '🏆 Supercar Math Race 最終表彰式 🏆',
       podiumLast: '完走',
       evPhrase: {
         pit: (n) => `${n}さんがピットに入り、1回休みます。`,
@@ -4052,6 +4096,7 @@
     if (typeof applyChallengeTexts === 'function') applyChallengeTexts(langOverride);
     if (typeof renderStreakBadge === 'function') renderStreakBadge(langOverride);
     if (typeof rankApplyTexts === 'function') rankApplyTexts(langOverride);
+    if (typeof shareApplyTexts === 'function') shareApplyTexts(langOverride);
     setTxt('settingsOpenBtn', L.btnSettings);
     setTxt('pickLblPit', L.legPit);
     setTxt('pickLblRain', L.legRain);
@@ -4069,7 +4114,7 @@
     setTxt('casterBadge', L.casterBadge);
 
     const casterEl = document.getElementById('casterText');
-    if (casterEl && (casterEl.textContent === '슈퍼카 레이스에 오신 것을 환영합니다!' || Object.values(I18N).some(p => p.casterWelcome === casterEl.textContent))) {
+    if (casterEl && (casterEl.textContent === 'Supercar Math Race에 오신 것을 환영합니다!' || Object.values(I18N).some(p => p.casterWelcome === casterEl.textContent))) {
       casterEl.textContent = L.casterWelcome;
     }
 
@@ -11041,15 +11086,152 @@
     document.getElementById('rkNum').textContent = Math.round(v) + '%';
   }
   // 100등에서 바늘이 올라가 내 등수에서 멈춤
+  // 엔진 소리: 바늘을 따라 회전수가 올라가고, 멈추면 공회전으로 내려옴. 순위가 높을수록 더 높이 회전
+  async function rankEngine(rank, durMs) {
+    try {
+      const ctx = await resumeAudioContextSafe();
+      if (!ctx || ctx.state !== 'running') return;
+      const now = ctx.currentTime, dur = durMs / 1000, idle = 46, top = idle + 34 + 170 * (100 - rank) / 99;
+      const N = 64, curve = new Float32Array(N), cut = new Float32Array(N);
+      for (let i = 0; i < N; i++) {
+        const k = i / (N - 1), e = 1 - Math.pow(1 - k, 3);
+        // 기어 바꾸는 느낌: 중간에 살짝 회전수가 꺼졌다가 다시 오름
+        const shift = (k > 0.38 && k < 0.5) ? (1 - Math.sin((k - 0.38) / 0.12 * Math.PI) * 0.12) : 1;
+        curve[i] = (idle + (top - idle) * e) * shift;
+        cut[i] = 500 + curve[i] * 9;
+      }
+      const o1 = ctx.createOscillator(), o2 = ctx.createOscillator(), sh = ctx.createWaveShaper(), lp = ctx.createBiquadFilter(), g = ctx.createGain();
+      const lfo = ctx.createOscillator(), lg = ctx.createGain();
+      o1.type = 'sawtooth'; o2.type = 'square';
+      const ws = new Float32Array(256); for (let i = 0; i < 256; i++) { const x = i / 128 - 1; ws[i] = Math.tanh(2.2 * x); }
+      sh.curve = ws;
+      lp.type = 'lowpass'; lp.Q.value = 4;
+      o1.frequency.setValueCurveAtTime(curve, now, dur);
+      o2.frequency.setValueCurveAtTime(curve.map(v => v * 0.5), now, dur);
+      lp.frequency.setValueCurveAtTime(cut, now, dur);
+      // 멈춘 뒤 공회전으로
+      o1.frequency.setTargetAtTime(idle, now + dur + 0.05, 0.18);
+      o2.frequency.setTargetAtTime(idle * 0.5, now + dur + 0.05, 0.18);
+      lp.frequency.setTargetAtTime(700, now + dur + 0.05, 0.18);
+      // 엔진 떨림
+      lfo.frequency.value = 22; lg.gain.value = 3; lfo.connect(lg); lg.connect(o1.frequency); lg.connect(o2.frequency);
+      g.gain.setValueAtTime(0.0001, now);
+      g.gain.exponentialRampToValueAtTime(0.13, now + 0.08);
+      g.gain.setValueAtTime(0.13, now + dur);
+      g.gain.exponentialRampToValueAtTime(0.05, now + dur + 0.35);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + dur + 1.0);
+      o1.connect(sh); o2.connect(sh); sh.connect(lp); lp.connect(g); g.connect(ctx.destination);
+      [o1, o2, lfo].forEach(o => { o.start(now); o.stop(now + dur + 1.05); });
+      o1.onended = () => { try { [o1, o2, lfo, lg, sh, lp, g].forEach(n => n.disconnect()); } catch (e) {} };
+    } catch (e) {}
+  }
   function rankAnimate(rank, done) {
     const dur = 1600, t0 = performance.now();
     rankSetV(100);
+    rankEngine(rank, dur);
     const step = now => {
       const k = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - k, 3);
       rankSetV(100 - (100 - rank) * e);
       if (k < 1) requestAnimationFrame(step); else if (done) done();
     };
     requestAnimationFrame(step);
+  }
+  // ===== 공유하기 (링크 없이 문구만, 별명·번호 등 개인정보 없음, 어른 확인 후) =====
+  const SHARE_APP = 'Supercar Math Race', SHARE_ICON = '🏎️';
+  const SHARE_TXT = {
+    ko: { start: '📤 친구에게 알려주기', btn: '📤 결과 공유하기', gateTitle: '👨‍👩‍👧 어른이 확인해 주세요', gateSub: '공유는 다른 앱으로 내용을 보내는 기능이에요.\n아래 글자를 숫자로 입력해 주세요.', wrong: '숫자가 맞지 않아요. 다시 확인해 주세요.', ok: '공유하기', cancel: '취소', copied: '복사했어요! 원하는 곳에 붙여넣기 하세요.',
+      app: () => `${SHARE_ICON} ${SHARE_APP} — 주사위를 굴리며 사칙연산을 연습하는 수학 보드게임이에요! 곧 Google Play에서 만나요.`,
+      rank: (x, lv) => `${SHARE_ICON} ${SHARE_APP} ${shareCN()} 세계 순위 상위 ${x}% 이내! (최고 ${lv})`,
+      result: (lv, sc, pass) => pass ? `${SHARE_ICON} ${SHARE_APP} ${shareCN()} ${lv} 통과! ${sc}점 🎉` : `${SHARE_ICON} ${SHARE_APP} ${shareCN()} ${lv} 도전 중! ${sc}점 💪` },
+    en: { start: '📤 Tell a friend', btn: '📤 Share result', gateTitle: '👨‍👩‍👧 Grown-ups only', gateSub: 'Sharing sends this to another app.\nType the number written below in digits.', wrong: "That number isn't right. Please try again.", ok: 'Share', cancel: 'Cancel', copied: 'Copied! Paste it wherever you like.',
+      app: () => `${SHARE_ICON} ${SHARE_APP} — a math board game where you roll dice and practice arithmetic! Coming soon to Google Play.`,
+      rank: (x, lv) => `${SHARE_ICON} ${SHARE_APP} ${shareCN()}: Top ${x}% in the world! (Best ${lv})`,
+      result: (lv, sc, pass) => pass ? `${SHARE_ICON} ${SHARE_APP} ${shareCN()}: cleared ${lv} with ${sc} points! 🎉` : `${SHARE_ICON} ${SHARE_APP} ${shareCN()}: taking on ${lv} — ${sc} points! 💪` },
+    es: { start: '📤 Contar a un amigo', btn: '📤 Compartir resultado', gateTitle: '👨‍👩‍👧 Solo para adultos', gateSub: 'Compartir envía esto a otra app.\nEscribe en cifras el número de abajo.', wrong: 'El número no es correcto. Inténtalo de nuevo.', ok: 'Compartir', cancel: 'Cancelar', copied: '¡Copiado! Pégalo donde quieras.',
+      app: () => `${SHARE_ICON} ${SHARE_APP}: ¡un juego de mesa de matemáticas para practicar cálculo tirando dados! Muy pronto en Google Play.`,
+      rank: (x, lv) => `${SHARE_ICON} ${SHARE_APP} ${shareCN()}: ¡Top ${x} % del mundo! (Mejor: ${lv})`,
+      result: (lv, sc, pass) => pass ? `${SHARE_ICON} ${SHARE_APP} ${shareCN()}: ¡superé ${lv} con ${sc} puntos! 🎉` : `${SHARE_ICON} ${SHARE_APP} ${shareCN()}: ¡intentando ${lv}! ${sc} puntos 💪` },
+    pt: { start: '📤 Contar a um amigo', btn: '📤 Compartilhar resultado', gateTitle: '👨‍👩‍👧 Só para adultos', gateSub: 'Compartilhar envia isto para outro app.\nDigite em algarismos o número escrito abaixo.', wrong: 'O número não está certo. Tente de novo.', ok: 'Compartilhar', cancel: 'Cancelar', copied: 'Copiado! Cole onde quiser.',
+      app: () => `${SHARE_ICON} ${SHARE_APP}: um jogo de tabuleiro de matemática para praticar contas jogando dados! Em breve no Google Play.`,
+      rank: (x, lv) => `${SHARE_ICON} ${SHARE_APP} ${shareCN()}: Top ${x}% do mundo! (Melhor: ${lv})`,
+      result: (lv, sc, pass) => pass ? `${SHARE_ICON} ${SHARE_APP} ${shareCN()}: passei ${lv} com ${sc} pontos! 🎉` : `${SHARE_ICON} ${SHARE_APP} ${shareCN()}: tentando ${lv}! ${sc} pontos 💪` },
+    ja: { start: '📤 友だちに教える', btn: '📤 結果をシェア', gateTitle: '👨‍👩‍👧 大人の方が確認してください', gateSub: 'シェアは内容を別のアプリに送る機能です。\n下の漢数字を数字で入力してください。', wrong: '数字が違います。もう一度確認してください。', ok: 'シェア', cancel: 'キャンセル', copied: 'コピーしました！好きな所に貼り付けてください。',
+      app: () => `${SHARE_ICON} ${SHARE_APP} — サイコロをふって計算を練習する算数ボードゲーム！まもなくGoogle Playで公開。`,
+      rank: (x, lv) => `${SHARE_ICON} ${SHARE_APP} ${shareCN()} 世界ランキング上位${x}%以内！（最高 ${lv}）`,
+      result: (lv, sc, pass) => pass ? `${SHARE_ICON} ${SHARE_APP} ${shareCN()} ${lv} クリア！${sc}点 🎉` : `${SHARE_ICON} ${SHARE_APP} ${shareCN()} ${lv} に挑戦中！${sc}点 💪` }
+  };
+  // 공유 문구 속 챌린지 이름 = 현재 언어의 설정 버튼 이름 (이모지 빼고)
+  const shareCN = () => { try { return String(chL().modeChallenge || '').replace(/^[^\p{L}]+/u, '').trim(); } catch (e) { return ''; } };
+  const shareT = () => SHARE_TXT[config && config.lang] || SHARE_TXT.en;
+  // 어른 확인용: 31~99 (일의 자리 0 제외) 숫자를 글자로
+  function shareNumWord(n, lang) {
+    const t = Math.floor(n / 10), u = n % 10;
+    if (lang === 'ko') return '이삼사오육칠팔구'[t - 2] + '십' + '일이삼사오육칠팔구'[u - 1];
+    if (lang === 'ja') return '二三四五六七八九'[t - 2] + '十' + '一二三四五六七八九'[u - 1];
+    if (lang === 'es') return ['treinta', 'cuarenta', 'cincuenta', 'sesenta', 'setenta', 'ochenta', 'noventa'][t - 3] + ' y ' + ['uno', 'dos', 'tres', 'cuatro', 'cinco', 'seis', 'siete', 'ocho', 'nueve'][u - 1];
+    if (lang === 'pt') return ['trinta', 'quarenta', 'cinquenta', 'sessenta', 'setenta', 'oitenta', 'noventa'][t - 3] + ' e ' + ['um', 'dois', 'três', 'quatro', 'cinco', 'seis', 'sete', 'oito', 'nove'][u - 1];
+    return ['thirty', 'forty', 'fifty', 'sixty', 'seventy', 'eighty', 'ninety'][t - 3] + '-' + ['one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine'][u - 1];
+  }
+  let shareState = null;
+  function shareApplyTexts(lang) {
+    const T = SHARE_TXT[lang || (config && config.lang)] || SHARE_TXT.en, b = document.getElementById('startShareBtn');
+    if (b) b.textContent = T.start;
+  }
+  // kind: 'app' | 'rank' | 'result'
+  function shareOpen(kind) {
+    try { sfxClick(); } catch (e) {}
+    let text = '';
+    const T = shareT();
+    if (kind === 'app') text = T.app();
+    else if (kind === 'rank' && window.__rankShare) text = T.rank(window.__rankShare.x, window.__rankShare.lv);
+    else if (kind === 'result' && window.__resultShare) { const r = window.__resultShare; text = T.result(r.lv, r.score, r.pass); }
+    if (!text) return;
+    const lang = (config && SHARE_TXT[config.lang]) ? config.lang : 'en';
+    const n = (3 + Math.floor(Math.random() * 7)) * 10 + 1 + Math.floor(Math.random() * 9);
+    shareState = { text, n };
+    document.getElementById('sgTitle').textContent = T.gateTitle;
+    document.getElementById('sgSub').textContent = T.gateSub;
+    document.getElementById('sgWord').textContent = shareNumWord(n, lang);
+    document.getElementById('sgErr').textContent = '';
+    document.getElementById('sgOk').textContent = T.ok;
+    document.getElementById('sgCancel').textContent = T.cancel;
+    const inp = document.getElementById('sgInput'); inp.value = '';
+    document.getElementById('shareGate').classList.add('show');
+  }
+  function shareClose() { document.getElementById('shareGate').classList.remove('show'); shareState = null; }
+  function shareConfirm() {
+    if (!shareState) return;
+    const T = shareT(), v = parseInt(String(document.getElementById('sgInput').value).replace(/\D/g, ''), 10);
+    if (v !== shareState.n) {
+      document.getElementById('sgErr').textContent = T.wrong;
+      // 틀리면 새 숫자로 바꿈
+      const lang = (config && SHARE_TXT[config.lang]) ? config.lang : 'en';
+      shareState.n = (3 + Math.floor(Math.random() * 7)) * 10 + 1 + Math.floor(Math.random() * 9);
+      document.getElementById('sgWord').textContent = shareNumWord(shareState.n, lang);
+      document.getElementById('sgInput').value = '';
+      return;
+    }
+    const text = shareState.text;
+    shareClose();
+    shareSend(text);
+  }
+  // 안드로이드 앱이면 앱의 공유창 → 브라우저 공유창 → 복사
+  function shareSend(text) {
+    try { if (window.AndroidBridge && typeof window.AndroidBridge.shareText === 'function') { window.AndroidBridge.shareText(text); return; } } catch (e) {}
+    if (navigator.share) { navigator.share({ text }).catch(() => {}); return; }
+    const done = () => { try { alertLite(shareT().copied); } catch (e) {} };
+    try { navigator.clipboard.writeText(text).then(done, () => { shareCopyFallback(text); done(); }); }
+    catch (e) { shareCopyFallback(text); done(); }
+  }
+  function shareCopyFallback(text) {
+    const ta = document.createElement('textarea'); ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); } catch (e) {} ta.remove();
+  }
+  function alertLite(msg) {
+    let el = document.getElementById('shareToast');
+    if (!el) { el = document.createElement('div'); el.id = 'shareToast'; el.style.cssText = 'position:fixed;left:50%;bottom:40px;transform:translateX(-50%);z-index:3100;background:rgba(17,24,39,0.92);color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;font-weight:800;max-width:86vw;text-align:center'; document.body.appendChild(el); }
+    el.textContent = msg; el.style.display = 'block';
+    clearTimeout(el._t); el._t = setTimeout(() => { el.style.display = 'none'; }, 2200);
   }
   function closeRankModal() { try { sfxClick(); } catch (e) {} document.getElementById('rankModal').classList.remove('show'); }
   async function openRankModal() {
@@ -11073,11 +11255,18 @@
     }
     // 상위 x% 이내: 같은 단계 사람들은 그중 가장 좋은 자리로, 최소 1%
     const x = Math.max(1, Math.min(100, Math.ceil((d.higher + 1) * 100 / total - 1e-9)));
+    // 상위 1% 안에서는 0.1% 단위로 (0.1~0.9%). 그림(바늘·낙타)은 그대로 1% 자리
+    const xs = x === 1 ? String(Math.max(1, Math.ceil((d.higher + 1) * 1000 / total - 1e-9)) / 10) : String(x);
     body.innerHTML = meLine +
-      `<div class="rk-rank">${escHtml(T.top(x))}</div>` +
+      `<div class="rk-rank">${escHtml(T.top(xs))}</div>` +
       rankVisualHTML() +
-      `<div class="rk-total">${escHtml(total >= RANK_SHOW_TOTAL_FROM ? T.total(total) : T.world)}</div>`;
-    rankAnimate(x, () => { try { if (x <= 10) { sfxFanfare(); fireConfetti(); } } catch (e) {} });
+      `<div class="rk-total">${escHtml(total >= RANK_SHOW_TOTAL_FROM ? T.total(total) : T.world)}</div>` +
+      `<button type="button" class="ch-share-btn" onclick="shareOpen('rank')">${escHtml(shareT().btn)}</button>`;
+    window.__rankShare = { x: xs, lv: rankLevelName(level) };
+    rankAnimate(x, () => {
+      const n = document.getElementById('rkNum'); if (n) n.textContent = xs + '%';
+      try { if (x <= 10) { sfxFanfare(); fireConfetti(); } } catch (e) {}
+    });
   }
 
   function fireConfetti() {
@@ -11417,7 +11606,7 @@
   // ---- 챌린지 모드 문구 (5개 언어) ----
   const CH_I18N = {
     ko: {
-      modeGame: '🏁 게임 모드', modeChallenge: '⏱️ 챌린지 모드', nickLabel: '2. 챌린지 별명 선택',
+      modeGame: '🏁 보드게임', modeChallenge: '⏱️ 스피드 챌린지', nickLabel: '2. 챌린지 별명 선택',
       nickNone: '등록된 별명이 없습니다. 위 1번에서 별명을 먼저 등록하세요.', nickNote: '* 기록은 별명별로 이 기기에 저장됩니다.',
       startBtn: '챌린지 시작', needNickTitle: '별명을 먼저 등록하세요', title: '챌린지', exit: '✕ 나가기', myLevel: '내 단계', go: '도전!',
       perQ: s => `문제당 ${s}초`, qCount: '20문제 · 18문제 이상 맞히면 통과', example: '예시',
@@ -11433,7 +11622,7 @@
       ops: ['한 자리 덧셈', '한 자리 뺄셈·덧뺄 섞기', '두 자리 ± 한 자리', '두 자리 ± 두 자리', '덧셈·뺄셈 종합', '곱셈 (구구단)', '나눗셈', '사칙 섞기', '두 자리 × ÷ 한 자리', '두 자리 × 두 자리']
     },
     en: {
-      modeGame: '🏁 Game Mode', modeChallenge: '⏱️ Challenge Mode', nickLabel: '2. Choose your nickname',
+      modeGame: '🏁 Board Game', modeChallenge: '⏱️ Speed Challenge', nickLabel: '2. Choose your nickname',
       nickNone: 'No nickname yet. Register one in step 1 above.', nickNote: '* Progress is saved on this device for each nickname.',
       startBtn: 'Start Challenge', needNickTitle: 'Register a nickname first', title: 'Challenge', exit: '✕ Exit', myLevel: 'My level', go: 'Go!',
       perQ: s => `${s}s per question`, qCount: '20 questions · pass with 18+', example: 'Example',
@@ -11449,7 +11638,7 @@
       ops: ['1-digit addition', '1-digit subtraction & mix', '2-digit ± 1-digit', '2-digit ± 2-digit', 'Add & subtract mix', 'Times tables', 'Division', 'Mixed operations', '2-digit × ÷ 1-digit', '2-digit × 2-digit']
     },
     es: {
-      modeGame: '🏁 Modo juego', modeChallenge: '⏱️ Modo desafío', nickLabel: '2. Elige tu apodo',
+      modeGame: '🏁 Juego de tablero', modeChallenge: '⏱️ Desafío de velocidad', nickLabel: '2. Elige tu apodo',
       nickNone: 'Aún no hay apodos. Registra uno en el paso 1.', nickNote: '* El progreso se guarda en este dispositivo para cada apodo.',
       startBtn: 'Empezar desafío', needNickTitle: 'Primero registra un apodo', title: 'Desafío', exit: '✕ Salir', myLevel: 'Mi nivel', go: '¡Adelante!',
       perQ: s => `${s} s por pregunta`, qCount: '20 preguntas · aprueba con 18+', example: 'Ejemplo',
@@ -11465,7 +11654,7 @@
       ops: ['Suma de 1 cifra', 'Resta de 1 cifra y mezcla', '2 cifras ± 1 cifra', '2 cifras ± 2 cifras', 'Sumas y restas mezcladas', 'Tablas de multiplicar', 'División', 'Operaciones mezcladas', '2 cifras × ÷ 1 cifra', '2 cifras × 2 cifras']
     },
     pt: {
-      modeGame: '🏁 Modo jogo', modeChallenge: '⏱️ Modo desafio', nickLabel: '2. Escolha seu apelido',
+      modeGame: '🏁 Jogo de tabuleiro', modeChallenge: '⏱️ Desafio de velocidade', nickLabel: '2. Escolha seu apelido',
       nickNone: 'Ainda não há apelidos. Cadastre um no passo 1.', nickNote: '* O progresso é salvo neste aparelho para cada apelido.',
       startBtn: 'Começar desafio', needNickTitle: 'Cadastre um apelido primeiro', title: 'Desafio', exit: '✕ Sair', myLevel: 'Meu nível', go: 'Vai!',
       perQ: s => `${s} s por questão`, qCount: '20 questões · passa com 18+', example: 'Exemplo',
@@ -11481,7 +11670,7 @@
       ops: ['Adição de 1 algarismo', 'Subtração de 1 algarismo e mistura', '2 algarismos ± 1', '2 algarismos ± 2', 'Adição e subtração mistas', 'Tabuada', 'Divisão', 'Operações mistas', '2 algarismos × ÷ 1', '2 algarismos × 2']
     },
     ja: {
-      modeGame: '🏁 ゲームモード', modeChallenge: '⏱️ チャレンジモード', nickLabel: '2. ニックネームを選ぶ',
+      modeGame: '🏁 ボードゲーム', modeChallenge: '⏱️ スピードチャレンジ', nickLabel: '2. ニックネームを選ぶ',
       nickNone: 'ニックネームがありません。上の1で登録してください。', nickNote: '* 記録はニックネームごとにこの端末に保存されます。',
       startBtn: 'チャレンジ開始', needNickTitle: '先にニックネームを登録してください', title: 'チャレンジ', exit: '✕ 終了', myLevel: '自分の段階', go: 'チャレンジ！',
       perQ: s => `1問${s}秒`, qCount: '20問・18問以上で合格', example: '例',
@@ -11781,6 +11970,7 @@
     CH.set = makeChallengeSet(lv);
     CH.idx = 0;
     CH.answers = [];
+    chAiReset();
     chShow('chQuizView');
     document.getElementById('chQuizBand').textContent = `${chL().bands[chBandIdx(lv)]} · Lv.${lv}${chIsTest(lv) ? ' ★' : ''}`;
     document.getElementById('chPop').classList.remove('show');
@@ -11800,6 +11990,7 @@
     document.getElementById('chQNum').textContent = chL().qOf(CH.idx + 1, CH_QUESTIONS);
     document.getElementById('chEq').textContent = `${q.a} ${q.op} ${q.b} = ?`;
     chRenderInput();
+    CH.qShownAt = performance.now();
     chStartTimer(CH_LEVELS[CH.level][0]);
   }
   function chRenderInput() {
@@ -11810,6 +12001,7 @@
   }
   function chKey(k) {
     if (CH.busy) return;
+    chAiNoteKey();
     if (k === 'del') CH.input = CH.input.slice(0, -1);
     else if (k === 'ok') { if (CH.input) chSubmit(false); return; }
     else if (CH.input.length < 4) CH.input = (CH.input === '0' ? '' : CH.input) + k;
@@ -11860,7 +12052,110 @@
       arr[oi * 2] += 1;
       if (val !== null && val === q.ans) arr[oi * 2 + 1] += 1;
       saveStats();
+      if (CH.ai) CH.ai.stats.push([key, oi, val !== null && val === q.ans]);
     } catch (e) {}
+  }
+  const CH_AI_TXT = {
+    ko: { title: '잠깐! 확인할게요 🙂', sub: '자동차를 끌어서 🏁 동그라미 안에 놓아 주세요.', stopTitle: '이 단계를 멈췄어요', stopSub: '사람이 직접 풀지 않은 것 같은 입력이 감지되었어요.\n이번 도전은 기록·통계·순위에 넣지 않아요.', ok: '확인' },
+    en: { title: 'Wait! Quick check 🙂', sub: 'Drag the car into the 🏁 circle.', stopTitle: 'This level was stopped', stopSub: "We noticed inputs that don't look like a person solving.\nThis try won't count for records, stats or ranking.", ok: 'OK' },
+    es: { title: '¡Espera! Una comprobación 🙂', sub: 'Arrastra el coche al círculo 🏁.', stopTitle: 'Este nivel se detuvo', stopSub: 'Detectamos entradas que no parecen de una persona.\nEste intento no cuenta para récords, estadísticas ni ranking.', ok: 'Aceptar' },
+    pt: { title: 'Espere! Uma verificação 🙂', sub: 'Arraste o carro para o círculo 🏁.', stopTitle: 'Este nível foi interrompido', stopSub: 'Detectamos entradas que não parecem de uma pessoa.\nEsta tentativa não conta para recordes, estatísticas nem ranking.', ok: 'OK' },
+    ja: { title: 'ちょっと確認します 🙂', sub: '車をドラッグして🏁の丸に入れてください。', stopTitle: 'このステージを止めました', stopSub: '人が解いていないような入力を見つけました。\n今回の挑戦は記録・統計・ランキングに入りません。', ok: 'OK' }
+  };
+  // ---- AI 대리 풀이 방지 (80단계 이상) ----
+  //  의심: ① 사람이 누르지 않은 입력  ② 연속 3문제를 각각 0.8초 안에 맞힘  ③ 맞힌 8문제의 답하는 시간이 거의 같음(표준편차 0.15초 미만)
+  //  1차 → 멈추고 캐릭터 끌어 놓기 확인, 2차 → 단계 중지 (기록·통계·순위 제외)
+  const CH_AI_FROM = 80, CH_AI_FAST_MS = 800, CH_AI_FAST_RUN = 3, CH_AI_UNI_N = 8, CH_AI_UNI_SD = 150;
+  let chLastTrustedAt = 0;
+  ['pointerdown', 'touchstart', 'mousedown', 'keydown', 'click'].forEach(t => document.addEventListener(t, e => { if (e.isTrusted) chLastTrustedAt = performance.now(); }, true));
+  const chAiOn = () => CH.level >= CH_AI_FROM;
+  function chAiReset() { CH.ai = { strikes: 0, times: [], untrusted: false, stats: [] }; }
+  function chAiNoteKey() { if (chAiOn() && CH.ai && performance.now() - chLastTrustedAt > 400) CH.ai.untrusted = true; }
+  // 답할 때마다: 의심이면 true
+  function chAiSuspicious(q, val) {
+    if (!chAiOn() || !CH.ai) return false;
+    const ms = performance.now() - (CH.qShownAt || 0), ok = val !== null && val === q.ans;
+    const a = CH.ai;
+    if (a.untrusted) return true;
+    a.times.push(ok ? ms : null);
+    const recent = a.times.slice(-CH_AI_FAST_RUN);
+    if (recent.length === CH_AI_FAST_RUN && recent.every(t => t !== null && t < CH_AI_FAST_MS)) return true;
+    const okTimes = a.times.filter(t => t !== null).slice(-CH_AI_UNI_N);
+    if (okTimes.length === CH_AI_UNI_N) {
+      const m = okTimes.reduce((x, y) => x + y, 0) / okTimes.length;
+      const sd = Math.sqrt(okTimes.reduce((x, y) => x + (y - m) * (y - m), 0) / okTimes.length);
+      if (sd < CH_AI_UNI_SD) return true;
+    }
+    return false;
+  }
+  // 1차: 끌어 놓기 확인 → 통과하면 then()
+  function chAiShowCheck(then) {
+    const L = CH_AI_TXT[config.lang] || CH_AI_TXT.en;
+    const box = document.getElementById('chAiCheck'), field = document.getElementById('chAiField');
+    const piece = document.getElementById('chAiPiece'), target = document.getElementById('chAiTarget');
+    document.getElementById('chAiTitle').textContent = L.title;
+    document.getElementById('chAiSub').textContent = L.sub;
+    document.getElementById('chAiBtns').style.display = 'none';
+    field.style.display = '';
+    piece.innerHTML = getCamelSVG(CAMEL_PALETTE[0], 60);
+    target.classList.remove('hit');
+    box.classList.add('show');
+    const W = field.clientWidth || 300, H = field.clientHeight || 190;
+    const tx = W * (0.62 + Math.random() * 0.24), ty = H * (0.25 + Math.random() * 0.5);
+    let px = W * 0.16, py = H * (0.3 + Math.random() * 0.4);
+    target.style.left = tx + 'px'; target.style.top = ty + 'px';
+    const place = () => { piece.style.left = px + 'px'; piece.style.top = py + 'px'; };
+    place();
+    let drag = null, done = false;
+    const pt = e => { const r = field.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+    const cleanup = () => { piece.onpointerdown = null; field.onpointermove = null; field.onpointerup = field.onpointercancel = null; };
+    piece.onpointerdown = e => {
+      if (done) return;
+      if (!e.isTrusted) { done = true; cleanup(); box.classList.remove('show'); chAiStop(); return; }
+      const [x, y] = pt(e); drag = { dx: px - x, dy: py - y, moves: 0 };
+      try { piece.setPointerCapture(e.pointerId); } catch (err) {}
+      e.preventDefault();
+    };
+    field.onpointermove = e => {
+      if (!drag || done) return;
+      if (!e.isTrusted) return;
+      const [x, y] = pt(e); px = Math.max(0, Math.min(W, x + drag.dx)); py = Math.max(0, Math.min(H, y + drag.dy)); drag.moves++; place();
+      target.classList.toggle('hit', Math.hypot(px - tx, py - ty) < 30);
+    };
+    field.onpointerup = field.onpointercancel = e => {
+      if (!drag || done) return;
+      const okDrop = e.isTrusted && drag.moves >= 3 && Math.hypot(px - tx, py - ty) < 30;
+      drag = null;
+      if (!okDrop) return;
+      done = true; cleanup();
+      try { playTone(880, 'sine', 0.1, 0); } catch (err) {}
+      setTimeout(() => { box.classList.remove('show'); if (CH.ai) { CH.ai.times = []; CH.ai.untrusted = false; } then(); }, 350);
+    };
+  }
+  // 2차: 단계 중지, 이번 도전의 통계 되돌림
+  function chAiStop() {
+    chStopTimer();
+    document.getElementById('chPop').classList.remove('show');
+    try {
+      const uid = CH.user && CH.user.id, stats = loadStats();
+      (CH.ai && CH.ai.stats || []).forEach(([key, i, ok]) => {
+        const arr = stats[uid] && stats[uid][key];
+        if (Array.isArray(arr)) { arr[i * 2] = Math.max(0, arr[i * 2] - 1); if (ok) arr[i * 2 + 1] = Math.max(0, arr[i * 2 + 1] - 1); }
+      });
+      saveStats();
+    } catch (e) {}
+    const L = CH_AI_TXT[config.lang] || CH_AI_TXT.en;
+    document.getElementById('chAiTitle').textContent = L.stopTitle;
+    document.getElementById('chAiSub').textContent = L.stopSub;
+    document.getElementById('chAiField').style.display = 'none';
+    document.getElementById('chAiOk').textContent = L.ok;
+    document.getElementById('chAiBtns').style.display = '';
+    document.getElementById('chAiCheck').classList.add('show');
+    CH.busy = true;
+  }
+  function chAiStopOk() {
+    document.getElementById('chAiCheck').classList.remove('show');
+    chStop();
   }
   function chSubmit(timedOut) {
     if (CH.busy) return;
@@ -11870,6 +12165,15 @@
     const val = timedOut || CH.input === '' ? null : parseInt(CH.input, 10);
     CH.answers[CH.idx] = val;
     chRecordStat(q, val);
+    if (!timedOut && chAiSuspicious(q, val)) {
+      CH.ai.strikes++;
+      if (CH.ai.strikes >= 2) { chAiStop(); return; }
+      chAiShowCheck(() => chShowPop(val));
+      return;
+    }
+    chShowPop(val);
+  }
+  function chShowPop(val) {
     const C = chL(), last = CH.idx === CH_QUESTIONS - 1;
     document.getElementById('chPopMsg').textContent = val === null ? C.timeUp : C.yourAns(CH.idx + 1, val);
     document.getElementById('chPopMsg').classList.toggle('timeup', val === null);
@@ -11935,7 +12239,9 @@
         <button type="button" class="ch-btn" onclick="chResAction(() => { sfxClick(); chBeginLevel(${lv}); })">${escHtml(C.retry)}</button>
         ${canNext ? `<button type="button" class="ch-btn go" onclick="chResAction(() => { CH.level=${nextLv}; chTryStart(); })">${escHtml(C.nextLv)}</button>` : ''}
       </div>
-      <button type="button" class="ch-rank-btn" onclick="chResAction(() => openRankModal())">${escHtml(rankT().btn)}</button>`;
+      <button type="button" class="ch-rank-btn" onclick="chResAction(() => openRankModal())">${escHtml(rankT().btn)}</button>
+      <button type="button" class="ch-share-btn" onclick="chResAction(() => shareOpen('result'))">${escHtml(shareT().btn)}</button>`;
+    window.__resultShare = { lv: C.lvName ? C.lvName(lv) : `Lv.${lv}`, score, pass };
     if (pass && nextLv <= CH_TOTAL_LEVELS) CH.level = nextLv;
     chShow('chResultView');
   }
