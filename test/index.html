@@ -11086,9 +11086,49 @@
     document.getElementById('rkNum').textContent = Math.round(v) + '%';
   }
   // 100등에서 바늘이 올라가 내 등수에서 멈춤
+  // 엔진 소리: 바늘을 따라 회전수가 올라가고, 멈추면 공회전으로 내려옴. 순위가 높을수록 더 높이 회전
+  async function rankEngine(rank, durMs) {
+    try {
+      const ctx = await resumeAudioContextSafe();
+      if (!ctx || ctx.state !== 'running') return;
+      const now = ctx.currentTime, dur = durMs / 1000, idle = 46, top = idle + 34 + 170 * (100 - rank) / 99;
+      const N = 64, curve = new Float32Array(N), cut = new Float32Array(N);
+      for (let i = 0; i < N; i++) {
+        const k = i / (N - 1), e = 1 - Math.pow(1 - k, 3);
+        // 기어 바꾸는 느낌: 중간에 살짝 회전수가 꺼졌다가 다시 오름
+        const shift = (k > 0.38 && k < 0.5) ? (1 - Math.sin((k - 0.38) / 0.12 * Math.PI) * 0.12) : 1;
+        curve[i] = (idle + (top - idle) * e) * shift;
+        cut[i] = 500 + curve[i] * 9;
+      }
+      const o1 = ctx.createOscillator(), o2 = ctx.createOscillator(), sh = ctx.createWaveShaper(), lp = ctx.createBiquadFilter(), g = ctx.createGain();
+      const lfo = ctx.createOscillator(), lg = ctx.createGain();
+      o1.type = 'sawtooth'; o2.type = 'square';
+      const ws = new Float32Array(256); for (let i = 0; i < 256; i++) { const x = i / 128 - 1; ws[i] = Math.tanh(2.2 * x); }
+      sh.curve = ws;
+      lp.type = 'lowpass'; lp.Q.value = 4;
+      o1.frequency.setValueCurveAtTime(curve, now, dur);
+      o2.frequency.setValueCurveAtTime(curve.map(v => v * 0.5), now, dur);
+      lp.frequency.setValueCurveAtTime(cut, now, dur);
+      // 멈춘 뒤 공회전으로
+      o1.frequency.setTargetAtTime(idle, now + dur + 0.05, 0.18);
+      o2.frequency.setTargetAtTime(idle * 0.5, now + dur + 0.05, 0.18);
+      lp.frequency.setTargetAtTime(700, now + dur + 0.05, 0.18);
+      // 엔진 떨림
+      lfo.frequency.value = 22; lg.gain.value = 3; lfo.connect(lg); lg.connect(o1.frequency); lg.connect(o2.frequency);
+      g.gain.setValueAtTime(0.0001, now);
+      g.gain.exponentialRampToValueAtTime(0.13, now + 0.08);
+      g.gain.setValueAtTime(0.13, now + dur);
+      g.gain.exponentialRampToValueAtTime(0.05, now + dur + 0.35);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + dur + 1.0);
+      o1.connect(sh); o2.connect(sh); sh.connect(lp); lp.connect(g); g.connect(ctx.destination);
+      [o1, o2, lfo].forEach(o => { o.start(now); o.stop(now + dur + 1.05); });
+      o1.onended = () => { try { [o1, o2, lfo, lg, sh, lp, g].forEach(n => n.disconnect()); } catch (e) {} };
+    } catch (e) {}
+  }
   function rankAnimate(rank, done) {
     const dur = 1600, t0 = performance.now();
     rankSetV(100);
+    rankEngine(rank, dur);
     const step = now => {
       const k = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - k, 3);
       rankSetV(100 - (100 - rank) * e);
