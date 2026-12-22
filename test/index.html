@@ -4155,6 +4155,8 @@
     setTxt('optPenaltyBack3', L.optPenaltyBack3);
     setTxt('btnSettingsCancel', L.btnCancel);
     setTxt('btnSettingsStart', L.btnStart);
+    // 시작 버튼 이름은 선택한 모드에 맞게 다시 (보드게임 시작 / 스피드 챌린지 시작)
+    try { if (typeof applyChallengeTexts === 'function') applyChallengeTexts(langOverride); } catch (e) {}
     setTxt('btnSettingsStats', L.btnStats);
     setTxt('lblUserReg', L.lblUserReg);
     setTxt('userRegAddBtn', L.userRegAdd);
@@ -11608,7 +11610,7 @@
     ko: {
       modeGame: '🏁 보드게임', modeChallenge: '⏱️ 스피드 챌린지', nickLabel: '2. 챌린지 별명 선택',
       nickNone: '등록된 별명이 없습니다. 위 1번에서 별명을 먼저 등록하세요.', nickNote: '* 기록은 별명별로 이 기기에 저장됩니다.',
-      startBtn: '챌린지 시작', needNickTitle: '별명을 먼저 등록하세요', title: '챌린지', exit: '✕ 나가기', myLevel: '내 단계', go: '도전!',
+      startBtn: '스피드 챌린지 시작', gameStartBtn: '보드게임 시작', needNickTitle: '별명을 먼저 등록하세요', title: '챌린지', exit: '✕ 나가기', myLevel: '내 단계', go: '도전!',
       perQ: s => `문제당 ${s}초`, qCount: '20문제 · 18문제 이상 맞히면 통과', example: '예시',
       stTest: lv => `★ 레벨 테스트 · 통과하면 ${lv}단계까지 한 번에 통과`, stCleared: b => `⭐ 통과 · 최고 ${b}점`, stOpen: '도전할 수 있어요',
       stLocked: n => `🔒 ${n}단계를 통과해야 도전할 수 있어요`, stPaid: '🔒 유료 (50단계부터)',
@@ -11624,7 +11626,7 @@
     en: {
       modeGame: '🏁 Board Game', modeChallenge: '⏱️ Speed Challenge', nickLabel: '2. Choose your nickname',
       nickNone: 'No nickname yet. Register one in step 1 above.', nickNote: '* Progress is saved on this device for each nickname.',
-      startBtn: 'Start Challenge', needNickTitle: 'Register a nickname first', title: 'Challenge', exit: '✕ Exit', myLevel: 'My level', go: 'Go!',
+      startBtn: 'Start Speed Challenge', gameStartBtn: 'Start Board Game', needNickTitle: 'Register a nickname first', title: 'Challenge', exit: '✕ Exit', myLevel: 'My level', go: 'Go!',
       perQ: s => `${s}s per question`, qCount: '20 questions · pass with 18+', example: 'Example',
       stTest: lv => `★ Level test · pass to clear up to level ${lv}`, stCleared: b => `⭐ Cleared · best ${b}`, stOpen: 'Ready to play',
       stLocked: n => `🔒 Clear level ${n} first`, stPaid: '🔒 Premium (level 50+)',
@@ -11640,7 +11642,7 @@
     es: {
       modeGame: '🏁 Juego de tablero', modeChallenge: '⏱️ Desafío de velocidad', nickLabel: '2. Elige tu apodo',
       nickNone: 'Aún no hay apodos. Registra uno en el paso 1.', nickNote: '* El progreso se guarda en este dispositivo para cada apodo.',
-      startBtn: 'Empezar desafío', needNickTitle: 'Primero registra un apodo', title: 'Desafío', exit: '✕ Salir', myLevel: 'Mi nivel', go: '¡Adelante!',
+      startBtn: 'Empezar desafío', gameStartBtn: 'Empezar juego', needNickTitle: 'Primero registra un apodo', title: 'Desafío', exit: '✕ Salir', myLevel: 'Mi nivel', go: '¡Adelante!',
       perQ: s => `${s} s por pregunta`, qCount: '20 preguntas · aprueba con 18+', example: 'Ejemplo',
       stTest: lv => `★ Prueba de nivel · aprueba para superar hasta el nivel ${lv}`, stCleared: b => `⭐ Superado · mejor ${b}`, stOpen: 'Listo para jugar',
       stLocked: n => `🔒 Supera primero el nivel ${n}`, stPaid: '🔒 Premium (nivel 50+)',
@@ -11656,7 +11658,7 @@
     pt: {
       modeGame: '🏁 Jogo de tabuleiro', modeChallenge: '⏱️ Desafio de velocidade', nickLabel: '2. Escolha seu apelido',
       nickNone: 'Ainda não há apelidos. Cadastre um no passo 1.', nickNote: '* O progresso é salvo neste aparelho para cada apelido.',
-      startBtn: 'Começar desafio', needNickTitle: 'Cadastre um apelido primeiro', title: 'Desafio', exit: '✕ Sair', myLevel: 'Meu nível', go: 'Vai!',
+      startBtn: 'Começar desafio', gameStartBtn: 'Começar jogo', needNickTitle: 'Cadastre um apelido primeiro', title: 'Desafio', exit: '✕ Sair', myLevel: 'Meu nível', go: 'Vai!',
       perQ: s => `${s} s por questão`, qCount: '20 questões · passa com 18+', example: 'Exemplo',
       stTest: lv => `★ Teste de nível · passe para concluir até o nível ${lv}`, stCleared: b => `⭐ Concluído · melhor ${b}`, stOpen: 'Pronto para jogar',
       stLocked: n => `🔒 Conclua o nível ${n} primeiro`, stPaid: '🔒 Premium (nível 50+)',
@@ -11672,7 +11674,7 @@
     ja: {
       modeGame: '🏁 ボードゲーム', modeChallenge: '⏱️ スピードチャレンジ', nickLabel: '2. ニックネームを選ぶ',
       nickNone: 'ニックネームがありません。上の1で登録してください。', nickNote: '* 記録はニックネームごとにこの端末に保存されます。',
-      startBtn: 'チャレンジ開始', needNickTitle: '先にニックネームを登録してください', title: 'チャレンジ', exit: '✕ 終了', myLevel: '自分の段階', go: 'チャレンジ！',
+      startBtn: 'スピードチャレンジ開始', gameStartBtn: 'ボードゲーム開始', needNickTitle: '先にニックネームを登録してください', title: 'チャレンジ', exit: '✕ 終了', myLevel: '自分の段階', go: 'チャレンジ！',
       perQ: s => `1問${s}秒`, qCount: '20問・18問以上で合格', example: '例',
       stTest: lv => `★ レベルテスト・合格で${lv}段階まで一気にクリア`, stCleared: b => `⭐ クリア・最高${b}点`, stOpen: 'チャレンジできます',
       stLocked: n => `🔒 先に${n}段階をクリアしてください`, stPaid: '🔒 プレミアム（50段階から）',
@@ -11737,9 +11739,22 @@
     const set = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
     set('btnModeGame', C.modeGame); set('btnModeChallenge', C.modeChallenge);
     set('lblChNick', C.nickLabel); set('chNickNone', C.nickNone); set('chNickNote', C.nickNote);
-    if (appMode === 'challenge') set('btnSettingsStart', C.startBtn);
+    // 설정의 [시작] 버튼: 선택한 모드에 맞는 이름 (보드게임 시작 / 스피드 챌린지 시작)
+    set('btnSettingsStart', appMode === 'challenge' ? C.startBtn : C.gameStartBtn);
+    requestAnimationFrame(fitSettingsStartBtn);
     set('chKeyOk', ({ ko: '입력', en: 'ENTER', es: 'ENTRAR', pt: 'ENTRAR', ja: '入力' })[lang || config.lang] || '입력');
   }
+  // 설정의 [시작] 버튼 글자가 길면(외국어) 잘리지 않게: 두 줄로 나누고 글자를 조금 줄임
+  function fitSettingsStartBtn() {
+    const b = document.getElementById('btnSettingsStart');
+    if (!b) return;
+    ['font-size', 'white-space', 'line-height'].forEach(k => b.style.removeProperty(k));
+    if (!b.clientWidth || b.scrollWidth <= b.clientWidth) return;
+    b.style.setProperty('white-space', 'normal', 'important');
+    b.style.setProperty('line-height', '1.1', 'important');
+    b.style.setProperty('font-size', '15px', 'important');
+  }
+  window.addEventListener('resize', () => requestAnimationFrame(fitSettingsStartBtn));
   // 설정의 [시작] 버튼이 챌린지 모드일 때
   function startChallengeFromSettings() {
     sfxClick();
