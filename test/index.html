@@ -1211,6 +1211,10 @@
     font-family: -apple-system, 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR', sans-serif; }
   .ch-screen.show { display: block; }
   .ch-wrap { max-width: 460px; margin: 0 auto; padding: 10px 14px 24px; min-height: 100%; box-sizing: border-box; }
+  /* 태블릿 등 큰 화면: 챌린지 화면 전체를 비율 그대로 확대 (--chz는 화면 크기로 계산, 휴대폰은 1) */
+  .ch-wrap { zoom: var(--chz, 1); min-height: calc(100% / var(--chz, 1)); }
+  .ch-pop-card { zoom: var(--chz, 1); }
+  #rankModal .rank-card { zoom: var(--chzp, 1); }
   .ch-head { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
   .ch-exit { border: 1px solid #3a475f; background: transparent; color: #cbd5e1; border-radius: 8px; padding: 6px 10px; font-weight: 800; cursor: pointer; }
   .ch-head-title { flex: 1; text-align: center; font-weight: 900; font-style: italic; font-size: 18px; letter-spacing: 0.5px; }
@@ -1328,7 +1332,7 @@
   /* ===== 세계 순위 ===== */
   .ch-rank-btn { display: block; width: 100%; margin-top: 10px; padding: 12px; border-radius: 12px; border: 1.5px solid #38bdf8; background: rgba(56,189,248,0.12); color: #bae6fd; font-size: 16px; font-weight: 900; cursor: pointer; }
   #rankModal { z-index: 2800; }
-  #rankModal .rank-card { width: min(380px, 94vw); max-height: 92vh; overflow-y: auto; border-radius: 20px; padding: 18px 16px 16px; box-sizing: border-box; text-align: center; background: #101828; border: 2px solid #38bdf8; color: #e8edf5; }
+  #rankModal .rank-card { width: min(380px, 94vw); max-height: calc(92vh / var(--chzp, 1)); overflow-y: auto; border-radius: 20px; padding: 18px 16px 16px; box-sizing: border-box; text-align: center; background: #101828; border: 2px solid #38bdf8; color: #e8edf5; }
   #rankModal .rk-title { font-size: 20px; font-weight: 900; }
   #rankModal .rk-me { margin-top: 6px; font-size: 12.5px; color: #93a0b5; }
   #rankModal .rk-of { margin-top: 12px; font-size: 16px; font-weight: 800; color: #cbd5e1; }
@@ -12077,6 +12081,19 @@
     pt: { title: 'Espere! Uma verificação 🙂', sub: 'Arraste o carro para o círculo 🏁.', stopTitle: 'Este nível foi interrompido', stopSub: 'Detectamos entradas que não parecem de uma pessoa.\nEsta tentativa não conta para recordes, estatísticas nem ranking.', ok: 'OK' },
     ja: { title: 'ちょっと確認します 🙂', sub: '車をドラッグして🏁の丸に入れてください。', stopTitle: 'このステージを止めました', stopSub: '人が解いていないような入力を見つけました。\n今回の挑戦は記録・統計・ランキングに入りません。', ok: 'OK' }
   };
+  // ---- 큰 화면(태블릿)에서 챌린지 화면 확대 비율 ----
+  function chUpdateZoom() {
+    const vw = window.innerWidth || 0, vh = window.innerHeight || 0;
+    let z = Math.min(vw / 460, vh / 680);
+    z = Math.max(1, Math.min(1.8, z));
+    z = Math.round(z * 100) / 100;
+    const zp = Math.round(Math.max(1, Math.min(z, vh / 780)) * 100) / 100;   // 순위 창은 세로 길이에 맞춰 조금 덜 확대
+    document.documentElement.style.setProperty('--chz', String(z));
+    document.documentElement.style.setProperty('--chzp', String(zp));
+  }
+  chUpdateZoom();
+  window.addEventListener('resize', chUpdateZoom);
+  window.addEventListener('orientationchange', () => setTimeout(chUpdateZoom, 200));
   // ---- AI 대리 풀이 방지 (80단계 이상) ----
   //  의심: ① 사람이 누르지 않은 입력  ② 연속 3문제를 각각 0.8초 안에 맞힘  ③ 맞힌 8문제의 답하는 시간이 거의 같음(표준편차 0.15초 미만)
   //  1차 → 멈추고 캐릭터 끌어 놓기 확인, 2차 → 단계 중지 (기록·통계·순위 제외)
@@ -12122,7 +12139,7 @@
     const place = () => { piece.style.left = px + 'px'; piece.style.top = py + 'px'; };
     place();
     let drag = null, done = false;
-    const pt = e => { const r = field.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+    const pt = e => { const r = field.getBoundingClientRect(), z = (r.width / (field.offsetWidth || r.width)) || 1; return [(e.clientX - r.left) / z, (e.clientY - r.top) / z]; };
     const cleanup = () => { piece.onpointerdown = null; field.onpointermove = null; field.onpointerup = field.onpointercancel = null; };
     piece.onpointerdown = e => {
       if (done) return;
