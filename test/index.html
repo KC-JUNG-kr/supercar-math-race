@@ -3,6 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400..900&family=Noto+Sans+JP:wght@400..900&display=swap" />
   <title>Supercar Math Race</title>
   <style>
   :root {
@@ -34,9 +37,11 @@
     height: 100dvh;
     background: var(--bg-outer);
     color: var(--ink-main);
-    font-family: 'Malgun Gothic', 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif;
+    font-family: 'Noto Sans KR', 'Malgun Gothic', 'Apple SD Gothic Neo', sans-serif;
     overflow: hidden;
   }
+  button, input, select, textarea { font-family: inherit; }
+  html:lang(ja), html:lang(ja) body, html:lang(ja) .ch-screen { font-family: 'Noto Sans JP', 'Noto Sans KR', sans-serif; }
 
   /* 첫 시작화면 */
   .start-screen {
@@ -827,6 +832,14 @@
   #settingsModal .event-picker-left {
     font-size: 18.75px;
   }
+  /* 이벤트 개수 선택: 한 줄에 하나씩 (이름과 숫자가 잘리지 않게) */
+  #settingsModal #eventSelectorsGrid { grid-template-columns: 1fr !important; gap: 6px !important; }
+  #settingsModal #eventSelectorsGrid .event-picker-item { grid-column: auto !important; padding: 4px 6px 4px 12px; }
+  #settingsModal #eventSelectorsGrid .event-picker-left { flex: 1 1 auto; }
+  #settingsModal #eventSelectorsGrid .event-picker-select {
+    width: 80px !important; max-width: 80px !important; min-width: 80px !important; flex: 0 0 80px !important;
+    padding: 3px 6px !important;
+  }
 
   #settingsModal .event-picker-select,
   #settingsModal #evCountBoost,
@@ -1208,7 +1221,7 @@
   /* ===== 챌린지 화면 (게임 문제 창과 다른 계기판·HUD 느낌) ===== */
   .ch-screen { position: fixed; inset: 0; z-index: 2500; display: none; overflow-y: auto;
     background: radial-gradient(ellipse at 50% 0%, #1c2740 0%, #0a0e17 55%, #05070c 100%); color: #e8edf5;
-    font-family: -apple-system, 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR', sans-serif; }
+    font-family: 'Noto Sans KR', -apple-system, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif; }
   .ch-screen.show { display: block; }
   .ch-wrap { max-width: 460px; margin: 0 auto; padding: 10px 14px 24px; min-height: 100%; box-sizing: border-box; }
   /* 태블릿 등 큰 화면: 챌린지 화면 전체를 비율 그대로 확대 (--chz는 화면 크기로 계산, 휴대폰은 1) */
@@ -4477,6 +4490,11 @@
       if (!isNaN(basePx) && basePx > 0) {
         btn.style.setProperty('font-size', `${(basePx * scaleRatio).toFixed(2)}px`, 'important');
         btn.style.setProperty('white-space', 'nowrap', 'important');
+        // 글자가 버튼보다 길면(...로 잘리면) 글자를 조금씩 줄임
+        let fs = basePx * scaleRatio;
+        while (btn.clientWidth && btn.scrollWidth > btn.clientWidth && fs > basePx * scaleRatio * 0.75) {
+          fs -= 0.5; btn.style.setProperty('font-size', `${fs.toFixed(2)}px`, 'important');
+        }
       }
     });
   }
@@ -11750,6 +11768,22 @@
   }
   // 설정의 [시작] 버튼 글자가 길면(외국어) 잘리지 않게: 두 줄로 나누고 글자를 조금 줄임
   function fitSettingsStartBtn() {
+    // [통계][취소] 글자가 버튼보다 길면 글자 크기를 조금씩 줄임 (글꼴에 따라 폭이 달라서)
+    ['btnSettingsStats', 'btnSettingsCancel'].forEach(id => {
+      const e = document.getElementById(id);
+      if (!e) return;
+      e.style.removeProperty('font-size');
+      if (!e.clientWidth) return;
+      let fs = parseFloat(getComputedStyle(e).fontSize) || 16;
+      while (e.scrollWidth > e.clientWidth && fs > 12) { fs -= 1; e.style.setProperty('font-size', fs + 'px', 'important'); }
+    });
+    // 이벤트 이름이 길어 잘리면(작은 폰·긴 언어) 그 이름만 글자를 조금씩 줄임
+    document.querySelectorAll('#eventSelectorsGrid .event-picker-left').forEach(e => {
+      e.style.removeProperty('font-size');
+      if (!e.clientWidth) return;
+      let fs = parseFloat(getComputedStyle(e).fontSize) || 16;
+      while (e.scrollWidth > e.clientWidth && fs > 12) { fs -= 0.5; e.style.setProperty('font-size', fs + 'px', 'important'); }
+    });
     const b = document.getElementById('btnSettingsStart');
     if (!b) return;
     ['font-size', 'white-space', 'line-height'].forEach(k => b.style.removeProperty(k));
