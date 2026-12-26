@@ -1682,6 +1682,21 @@
     pointer-events: none;
     z-index: 150;
   }
+
+  /* 설정 화면 글자 크기 통일: 버튼·선택칸·설명은 15px, 0~5 제목만 조금 크게 */
+  #settingsModal#settingsModal button,
+  #settingsModal#settingsModal select,
+  #settingsModal#settingsModal input,
+  #settingsModal#settingsModal .board-move-rule-note,
+  #settingsModal#settingsModal .event-picker-left,
+  #settingsModal#settingsModal .setting-group span,
+  #settingsModal#settingsModal .setting-group strong,
+  #settingsModal#settingsModal .setting-group label { font-size: 15px !important; }
+  #settingsModal#settingsModal .setting-group .setting-label { font-size: 16.5px !important; }
+  #settingsModal#settingsModal .board-summary-bar { flex-wrap: wrap; row-gap: 6px; }
+  #settingsModal#settingsModal .board-summary-btns { margin-left: auto; }
+  #settingsModal#settingsModal #wrongPenaltySelect { min-width: 0 !important; flex: 1 1 auto; width: auto; }
+  #settingsModal#settingsModal #eventSelectorsGrid .event-picker-select { width: 64px !important; max-width: 64px !important; min-width: 64px !important; flex: 0 0 64px !important; }
 </style>
   <style>
     #settingsModal .setting-group,
@@ -11793,6 +11808,8 @@
     b.style.setProperty('font-size', '15px', 'important');
   }
   window.addEventListener('resize', () => requestAnimationFrame(fitSettingsStartBtn));
+  // 설정 화면이 열리거나 크기가 바뀌면 이벤트 이름 글자 맞춤을 다시 함
+  try { const g = document.getElementById('eventSelectorsGrid'); if (g && window.ResizeObserver) new ResizeObserver(() => requestAnimationFrame(fitSettingsStartBtn)).observe(g); } catch (e) {}
   // 설정의 [시작] 버튼이 챌린지 모드일 때
   function startChallengeFromSettings() {
     sfxClick();
