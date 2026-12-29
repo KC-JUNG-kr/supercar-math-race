@@ -4596,6 +4596,14 @@
     getSideActionButtons().forEach(btn => btn.classList.remove('ai-btn-pressed'));
   }
 
+  // 설정 창이나 확인 창 때문에 멈췄던 컴퓨터(AI) 차례를 다시 시작
+  function resumeAITurnAfterPause() {
+    const cur = players[currentTurnIdx];
+    if (!cur || !cur.isAI || cur.rank || turnPhase !== 'ROLL') return;
+    aiExecutedTurnKeys.delete(`${gameSessionId}:${cur.id}:${(cur.turns || 0) + 1}`);
+    scheduleAITurn(gameSessionId);
+  }
+
   function clearRocketFlightOverlays() {
     suppressedRocketCells.clear();
     document.querySelectorAll('.rocket-flight-overlay').forEach(el => el.remove());
@@ -6737,6 +6745,7 @@
     applyStaticTranslations(config.lang);
     scaleTopHeaderButtonsFont(0.7);
     document.getElementById('settingsModal').classList.remove('show');
+    resumeAITurnAfterPause();   // 컴퓨터 차례였다면 이어서 진행
   }
 
   function onBoardSizeChange(langOverride) {
@@ -7665,8 +7674,7 @@
     sfxClick();
     document.getElementById('restartConfirmModal').classList.remove('show');
     // 컴퓨터 차례였다면 이어서 진행
-    const cur = players[currentTurnIdx];
-    if (cur && cur.isAI && !cur.rank && turnPhase === 'ROLL') scheduleAITurn(gameSessionId);
+    resumeAITurnAfterPause();
   }
   function confirmRestartGame() {
     document.getElementById('restartConfirmModal').classList.remove('show');
@@ -9046,17 +9054,21 @@
       await waitForTTSFinish();
       await sleep(550);
       if (!isStillValidAI() || turnPhase !== 'ROLL') {
-        aiExecutedTurnKeys.delete(turnKey);
-        if (aiActiveTurnKey === turnKey) aiActiveTurnKey = null;
-        aiTurnActive = false;
+        if (myAiToken === aiTurnToken) {   // 취소된 차례가 늦게 깨어난 경우에는 새 차례 상태를 건드리지 않음
+          aiExecutedTurnKeys.delete(turnKey);
+          if (aiActiveTurnKey === turnKey) aiActiveTurnKey = null;
+          aiTurnActive = false;
+        }
         return;
       }
 
       await pressButtonVisualEffectForAI(sessionId, myAiToken);
       if (!isStillValidAI() || turnPhase !== 'ROLL') {
-        aiExecutedTurnKeys.delete(turnKey);
-        if (aiActiveTurnKey === turnKey) aiActiveTurnKey = null;
-        aiTurnActive = false;
+        if (myAiToken === aiTurnToken) {   // 취소된 차례가 늦게 깨어난 경우에는 새 차례 상태를 건드리지 않음
+          aiExecutedTurnKeys.delete(turnKey);
+          if (aiActiveTurnKey === turnKey) aiActiveTurnKey = null;
+          aiTurnActive = false;
+        }
         return;
       }
 
