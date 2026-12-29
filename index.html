@@ -2758,7 +2758,8 @@
       quizWrongSpoken: (ans, penalty, hasPenalty) => !hasPenalty
         ? `괜찮아요. 정답은 ${ans}입니다. 제자리에 머뭅니다.`
         : `괜찮아요. 정답은 ${ans}입니다. 뒤로 ${penalty}칸 이동합니다.`,
-      quizWrongSpokenApplied: (ans) => `괜찮아요. 정답은 ${ans}입니다. 출발점까지 뒤로 이동합니다.`,
+      quizWrongSpokenApplied: (ans) => `괜찮아요. 정답은 ${ans}입니다. 출발선까지 뒤로 이동합니다.`,
+      quizWrongSpokenAtStart: (ans) => `괜찮아요. 정답은 ${ans}입니다. 출발선에 계속 머뭅니다.`,
       keyClear: '지움',
       quizSubmit: '✅ 정답 확인',
       bounceMsg: (remain) => `골인 지점을 지나쳐 남은 ${remain}칸만큼 뒤로 튕깁니다!`,
@@ -2942,6 +2943,7 @@
         ? `Almost! The answer is ${ans}. Staying in place.`
         : `Almost! The answer is ${ans}. Moving back ${penalty} ${penalty === 1 ? 'space' : 'spaces'}.`,
       quizWrongSpokenApplied: (ans) => `Almost! The answer is ${ans}. Moving back to the start.`,
+      quizWrongSpokenAtStart: (ans) => `Almost! The answer is ${ans}. Staying at the start.`,
       keyClear: 'Clr',
       quizSubmit: '✅ Check Answer',
       bounceMsg: (remain) => `Passed the goal! Bouncing back ${remain} ${remain === 1 ? 'space' : 'spaces'}.`,
@@ -3126,6 +3128,7 @@
         ? `¡Casi! La respuesta es ${ans}. Se queda en su lugar.`
         : `¡Casi! La respuesta es ${ans}. Retrocede ${penalty} ${penalty === 1 ? 'casilla' : 'casillas'}.`,
       quizWrongSpokenApplied: (ans) => `¡Casi! La respuesta es ${ans}. Retrocede hasta la salida.`,
+      quizWrongSpokenAtStart: (ans) => `¡Casi! La respuesta es ${ans}. Se queda en la salida.`,
       keyClear: 'Borrar',
       quizSubmit: '✅ Comprobar',
       bounceMsg: (remain) => `¡Pasaste la meta! Rebotas ${remain} ${remain === 1 ? 'casilla' : 'casillas'} hacia atrás.`,
@@ -3311,6 +3314,7 @@
         ? `Quase! A resposta é ${ans}. Fica no lugar.`
         : `Quase! A resposta é ${ans}. Volta ${penalty} ${penalty === 1 ? 'casa' : 'casas'}.`,
       quizWrongSpokenApplied: (ans) => `Quase! A resposta é ${ans}. Volta até a largada.`,
+      quizWrongSpokenAtStart: (ans) => `Quase! A resposta é ${ans}. Continua na largada.`,
       keyClear: 'Limpar',
       quizSubmit: '✅ Conferir',
       bounceMsg: (remain) => `Passou da chegada! Volta ${remain} ${remain === 1 ? 'casa' : 'casas'}.`,
@@ -3495,6 +3499,7 @@
         ? `おしい！答えは ${ans} です。その場にとどまります。`
         : `おしい！答えは ${ans} です。後ろへ ${penalty} マス移動します。`,
       quizWrongSpokenApplied: (ans) => `おしい！答えは ${ans} です。スタート地点まで後ろへ移動します。`,
+      quizWrongSpokenAtStart: (ans) => `おしい！答えは ${ans} です。スタート地点にとどまります。`,
       keyClear: '消去',
       quizSubmit: '✅ 答え合わせ',
       bounceMsg: (remain) => `ゴールを通り過ぎて残り ${remain} マス分後ろへ跳ね返ります！`,
@@ -9633,23 +9638,29 @@
   function buildWrongAnswerPopupMsg(lang, correctVal, actualPenalty, requestedPenalty) {
     const penaltyNum = Math.max(0, parseInt(actualPenalty !== undefined ? actualPenalty : 0, 10));
     const reqNum = Math.max(0, parseInt(requestedPenalty !== undefined ? requestedPenalty : penaltyNum, 10));
+    const atStart = reqNum > 0 && penaltyNum === 0;   // 이미 출발점(출발선)에 있어서 뒤로 갈 수 없음
     if (lang === 'en') {
       if (reqNum <= 0) return `Answer: ${correctVal}. Stay put.`;
+      if (atStart) return `Answer: ${correctVal}. Stay at the start.`;
       return `Answer: ${correctVal}. Back ${penaltyNum}.`;
     }
     if (lang === 'es') {
       if (reqNum <= 0) return `Respuesta: ${correctVal}. Se queda.`;
+      if (atStart) return `Respuesta: ${correctVal}. Se queda en la salida.`;
       return `Respuesta: ${correctVal}. Atrás ${penaltyNum}.`;
     }
     if (lang === 'pt') {
       if (reqNum <= 0) return `Resposta: ${correctVal}. Fica no lugar.`;
+      if (atStart) return `Resposta: ${correctVal}. Continua na largada.`;
       return `Resposta: ${correctVal}. Volta ${penaltyNum}.`;
     }
     if (lang === 'ja') {
       if (reqNum <= 0) return `答え: ${correctVal}。その場にとどまります。`;
+      if (atStart) return `答え: ${correctVal}。スタート地点にとどまります。`;
       return `答え: ${correctVal}。${penaltyNum}マス戻ります。`;
     }
     if (reqNum <= 0) return `정답: ${correctVal}. 제자리에 머뭅니다.`;
+    if (atStart) return `정답: ${correctVal}. 출발선에 계속 머뭅니다.`;
     return `정답: ${correctVal}. 뒤로 ${penaltyNum}칸 이동합니다.`;
   }
 
@@ -9683,9 +9694,13 @@
       const hasPenalty = requestedPenalty > 0;
       const hitStartLimit = hasPenalty && (actualPenalty < requestedPenalty);
 
-      const spokenMsg = hitStartLimit
-        ? L.quizWrongSpokenApplied(correctVal)
-        : L.quizWrongSpoken(correctVal, actualPenalty, hasPenalty);
+      // 이미 출발선에 있으면 "출발선에 계속 머뭅니다", 뒤로 가다 출발선에서 멈추면 "출발선까지 뒤로 이동합니다"
+      const alreadyAtStart = hasPenalty && maxBackFromStart === 0;
+      const spokenMsg = alreadyAtStart
+        ? L.quizWrongSpokenAtStart(correctVal)
+        : hitStartLimit
+          ? L.quizWrongSpokenApplied(correctVal)
+          : L.quizWrongSpoken(correctVal, actualPenalty, hasPenalty);
 
       const popupSubMsg = buildWrongAnswerPopupMsg(config.lang, correctVal, actualPenalty, requestedPenalty);
 
