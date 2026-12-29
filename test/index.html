@@ -5872,8 +5872,7 @@
       if (mod10 !== 0) return digitHasBatchim(mod10);
       const mod100 = n % 100;
       if (mod100 === 10 || mod100 === 30 || mod100 === 60 || mod100 === 70 || mod100 === 80) return true;
-      if (mod100 === 20 || mod100 === 40 || mod100 === 50 || mod100 === 90) return false;
-      return true;
+      return true;   // 20·40·50·90 도 "이십"처럼 받침(ㅂ)으로 끝남
     }
     const cleaned = String(val).trim().replace(/[^\p{L}\p{N}]+$/u, '');
     if (!cleaned) return false;
@@ -5912,7 +5911,14 @@
       const n = parseInt(rawNum, 10);
       if (isNaN(n)) return `${rawNum} 칸`;
       return n < 0 ? `마이너스 ${toKoreanStepWords(Math.abs(n))}` : toKoreanStepWords(n);
-    });
+    }).replace(/([-−]?)(\d+)(?:\.(\d+))?(?!\d*\s*(?:명|개|살|시(?!속)|가지|마리|번|대|달|사람))/g, (_, minus, n, dec) => `${minus ? '마이너스 ' : ''}${toKoreanNumber(n)}${dec ? ` 점 ${[...dec].map(toKoreanNumber).join('')}` : ''}`);
+  }
+  // 3 → 삼, 40 → 사십, 123 → 백이십삼 (음성에만 쓰고 화면 글자는 숫자 그대로)
+  function toKoreanNumber(num) {
+    const D = ['영', '일', '이', '삼', '사', '오', '육', '칠', '팔', '구'], n = parseInt(num, 10);
+    if (!(n > 0)) return '영';
+    if (n > 9999) return String(num);
+    return [...String(n)].map((c, i, all) => { const d = +c, u = ['', '십', '백', '천'][all.length - 1 - i]; return !d ? '' : (d === 1 && u ? '' : D[d]) + u; }).join('');
   }
 
   let ttsEnabled = false;
