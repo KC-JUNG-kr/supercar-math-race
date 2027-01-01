@@ -9998,18 +9998,19 @@
       if (getEngineSoundMode() === 'heavy') {
         // 묵직한 엔진: 톱니파 + 한 옥타브 아래 사각파(저음 보강) → 살짝 찌그러뜨림 → 높은 소리 잘라냄
         master.gain.exponentialRampToValueAtTime(0.12, now + 0.08);
-        const shaper = ctx.createWaveShaper(); shaper.curve = makeSoftClipCurve(2.6); shaper.oversample = '2x';
-        const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.setValueAtTime(500 + ENGINE_H_MIN * 7, now); lp.Q.setValueAtTime(3, now);
+        const shaper = ctx.createWaveShaper(); shaper.curve = makeSoftClipCurve(3); shaper.oversample = '2x';
+        const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.setValueAtTime(600, now); lp.Q.setValueAtTime(2, now);
         const o1 = ctx.createOscillator(); o1.type = 'sawtooth'; o1.frequency.setValueAtTime(ENGINE_H_MIN, now);
         const o2 = ctx.createOscillator(); o2.type = 'square';   o2.frequency.setValueAtTime(ENGINE_H_MIN * 0.5, now);
-        const o3 = ctx.createOscillator(); o3.type = 'sawtooth'; o3.frequency.setValueAtTime(ENGINE_H_MIN * 2.01, now);
-        const g1 = ctx.createGain(); g1.gain.setValueAtTime(0.6, now);
-        const g2 = ctx.createGain(); g2.gain.setValueAtTime(0.38, now);
-        const g3 = ctx.createGain(); g3.gain.setValueAtTime(0.16, now);
-        // 실린더 폭발의 떨림 (부르르)
-        const lfo = ctx.createOscillator(); lfo.type = 'sine'; lfo.frequency.setValueAtTime(18, now);
-        const lfoGain = ctx.createGain(); lfoGain.gain.setValueAtTime(ENGINE_H_MIN * 0.05, now);
-        lfo.connect(lfoGain); lfoGain.connect(o1.frequency); lfoGain.connect(o2.frequency);
+        const o3 = ctx.createOscillator(); o3.type = 'sawtooth'; o3.frequency.setValueAtTime(ENGINE_H_MIN * 1.51, now);
+        const g1 = ctx.createGain(); g1.gain.setValueAtTime(0.5, now);
+        const g2 = ctx.createGain(); g2.gain.setValueAtTime(0.4, now);
+        const g3 = ctx.createGain(); g3.gain.setValueAtTime(0.22, now);
+        // 실린더 폭발의 맥박 "두두두": 소리 크기를 빠르게 떨게 함 (회전이 빠를수록 빨라짐)
+        const trem = ctx.createGain(); trem.gain.setValueAtTime(0.65, now);
+        const lfo = ctx.createOscillator(); lfo.type = 'sine'; lfo.frequency.setValueAtTime(ENGINE_H_MIN / 4, now);
+        const lfoGain = ctx.createGain(); lfoGain.gain.setValueAtTime(0.35, now);
+        lfo.connect(lfoGain); lfoGain.connect(trem.gain);
         // 바람 소리 (낮게, 아주 조금)
         const nLen = Math.floor(ctx.sampleRate * 1.0);
         const nBuf = ctx.createBuffer(1, nLen, ctx.sampleRate);
@@ -10019,8 +10020,8 @@
         const nbp = ctx.createBiquadFilter(); nbp.type = 'bandpass'; nbp.frequency.setValueAtTime(800, now); nbp.Q.setValueAtTime(0.7, now);
         const ng = ctx.createGain(); ng.gain.setValueAtTime(0.02, now);
         o1.connect(g1); o2.connect(g2); o3.connect(g3);
-        g1.connect(shaper); g2.connect(shaper); g3.connect(shaper);
-        shaper.connect(lp); lp.connect(master);
+        g1.connect(trem); g2.connect(trem); g3.connect(trem);
+        trem.connect(shaper); shaper.connect(lp); lp.connect(master);
         noise.connect(nbp); nbp.connect(ng); ng.connect(master);
         master.connect(ctx.destination);
         [o1, o2, o3, lfo, noise].forEach(o => o.start(now));
@@ -10086,9 +10087,9 @@
       const fh = ENGINE_H_MIN + (ENGINE_H_MAX - ENGINE_H_MIN) * rpm;
       o1.frequency.setTargetAtTime(fh, now, 0.03);
       o2.frequency.setTargetAtTime(fh * 0.5, now, 0.03);
-      o3.frequency.setTargetAtTime(fh * 2.01, now, 0.03);
-      lfoGain.gain.setTargetAtTime(fh * 0.05, now, 0.05);
-      engineNodes.lp.frequency.setTargetAtTime(500 + fh * 7, now, 0.04);
+      o3.frequency.setTargetAtTime(fh * 1.51, now, 0.03);
+      engineNodes.lfo.frequency.setTargetAtTime(fh / 4, now, 0.05);
+      engineNodes.lp.frequency.setTargetAtTime(500 + 1500 * (0.55 * vv + 0.45 * rpm), now, 0.06);
       ng.gain.setTargetAtTime(0.015 + 0.025 * vv, now, 0.05);
       return;
     }
