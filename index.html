@@ -773,6 +773,11 @@
 
   .overlay.show { display: flex; }
 
+  /* 설정: 엔진 소리 선택 */
+  .engine-sound-row { display: flex; align-items: center; gap: 10px; margin-top: 10px; }
+  .engine-sound-row > span { flex: 0 0 auto; font-weight: 800; }
+  .engine-sound-row > select { flex: 1 1 auto; min-width: 0; width: auto; }
+
   /* 말이 움직이는 동안 위쪽 버튼 잠금 */
   .icon-btn.ui-locked { opacity: 0.45; pointer-events: none; }
   /* [처음부터] 확인 창 */
@@ -2355,6 +2360,13 @@
           <option value="ja">日本語 (일본어)</option>
         </select>
         <div class="board-move-rule-note" id="voiceDataNote">* 음성 데이터가 설치되지 않은 경우 음성 중계가 정상작동하지 않습니다.</div>
+        <div class="engine-sound-row">
+          <span id="lblEngineSound">🔊 엔진 소리</span>
+          <select id="engineSoundSelect" onchange="onEngineSoundChange()">
+            <option value="heavy" id="optEngineHeavy">묵직하게 (기본)</option>
+            <option value="sharp" id="optEngineSharp">날카롭게 (레이싱)</option>
+          </select>
+        </div>
       </div>
 
       <div class="setting-group keep-in-challenge">
@@ -4060,6 +4072,7 @@
 
   function applyStaticTranslations(langOverride) {
     const L = t(langOverride);
+    if (typeof updateEngineSoundTexts === 'function') updateEngineSoundTexts(langOverride || (typeof config !== 'undefined' && config.lang));
     document.documentElement.lang = L.htmlLang;
     document.title = L.pageTitle;
 
@@ -9924,6 +9937,47 @@
   const ENGINE_F_MIN = 300;
   const ENGINE_F_MAX = 1300;
   const ENGINE_GEARS = 4;
+  // 묵직한 엔진(기본): 낮은 '부릉' 소리. 약 48Hz(출발) ~ 210Hz(최고 회전), 높은 소리는 잘라냄
+  const ENGINE_H_MIN = 48;
+  const ENGINE_H_MAX = 210;
+  const ENGINE_SOUND_KEY = 'scmr_engine_sound_v1';
+  function getEngineSoundMode() {
+    try { return storageGet(ENGINE_SOUND_KEY) === 'sharp' ? 'sharp' : 'heavy'; } catch (e) { return 'heavy'; }
+  }
+  const ENGINE_SOUND_TXT = {
+    ko: { label: '🔊 엔진 소리', heavy: '묵직하게 (기본)', sharp: '날카롭게 (레이싱)' },
+    en: { label: '🔊 Engine sound', heavy: 'Deep (default)', sharp: 'Sharp (racing)' },
+    es: { label: '🔊 Sonido del motor', heavy: 'Grave (predeterminado)', sharp: 'Agudo (carreras)' },
+    pt: { label: '🔊 Som do motor', heavy: 'Grave (padrão)', sharp: 'Agudo (corrida)' },
+    ja: { label: '🔊 エンジン音', heavy: '重低音（標準）', sharp: '高音（レーシング）' }
+  };
+  function updateEngineSoundTexts(lang) {
+    try {
+      const T = ENGINE_SOUND_TXT[lang] || ENGINE_SOUND_TXT.en;
+      const lb = document.getElementById('lblEngineSound'); if (lb) lb.textContent = T.label;
+      const oh = document.getElementById('optEngineHeavy'); if (oh) oh.textContent = T.heavy;
+      const os = document.getElementById('optEngineSharp'); if (os) os.textContent = T.sharp;
+      const sel = document.getElementById('engineSoundSelect'); if (sel) sel.value = getEngineSoundMode();
+    } catch (e) {}
+  }
+  try { updateEngineSoundTexts((typeof config !== 'undefined' && config.lang) || 'en'); } catch (e) {}
+  // 고르면 바로 저장하고 1.5초 정도 미리 들려줌 (차가 달리는 중이면 미리 듣기는 생략)
+  let enginePreviewTimer = null;
+  function onEngineSoundChange() {
+    const sel = document.getElementById('engineSoundSelect');
+    storageSet(ENGINE_SOUND_KEY, sel && sel.value === 'sharp' ? 'sharp' : 'heavy');
+    if (engineNodes && !enginePreviewTimer) return;
+    if (enginePreviewTimer) { clearInterval(enginePreviewTimer); enginePreviewTimer = null; engineStop(); }
+    engineStart().then(() => {
+      if (!engineNodes) return;
+      const t0 = Date.now();
+      enginePreviewTimer = setInterval(() => {
+        const k = (Date.now() - t0) / 1400;
+        if (k >= 1) { clearInterval(enginePreviewTimer); enginePreviewTimer = null; engineStop(); return; }
+        engineSetSpeed(k);
+      }, 40);
+    });
+  }
 
   function makeSoftClipCurve(amount) {
     const n = 1024, curve = new Float32Array(n);
@@ -9941,6 +9995,39 @@
       const now = ctx.currentTime;
       const master = ctx.createGain();
       master.gain.setValueAtTime(0.0001, now);
+      if (getEngineSoundMode() === 'heavy') {
+        // 묵직한 엔진: 톱니파 + 한 옥타브 아래 사각파(저음 보강) → 살짝 찌그러뜨림 → 높은 소리 잘라냄
+        master.gain.exponentialRampToValueAtTime(0.12, now + 0.08);
+        const shaper = ctx.createWaveShaper(); shaper.curve = makeSoftClipCurve(3); shaper.oversample = '2x';
+        const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.setValueAtTime(600, now); lp.Q.setValueAtTime(2, now);
+        const o1 = ctx.createOscillator(); o1.type = 'sawtooth'; o1.frequency.setValueAtTime(ENGINE_H_MIN, now);
+        const o2 = ctx.createOscillator(); o2.type = 'square';   o2.frequency.setValueAtTime(ENGINE_H_MIN * 0.5, now);
+        const o3 = ctx.createOscillator(); o3.type = 'sawtooth'; o3.frequency.setValueAtTime(ENGINE_H_MIN * 1.51, now);
+        const g1 = ctx.createGain(); g1.gain.setValueAtTime(0.5, now);
+        const g2 = ctx.createGain(); g2.gain.setValueAtTime(0.4, now);
+        const g3 = ctx.createGain(); g3.gain.setValueAtTime(0.22, now);
+        // 실린더 폭발의 맥박 "두두두": 소리 크기를 빠르게 떨게 함 (회전이 빠를수록 빨라짐)
+        const trem = ctx.createGain(); trem.gain.setValueAtTime(0.65, now);
+        const lfo = ctx.createOscillator(); lfo.type = 'sine'; lfo.frequency.setValueAtTime(ENGINE_H_MIN / 4, now);
+        const lfoGain = ctx.createGain(); lfoGain.gain.setValueAtTime(0.35, now);
+        lfo.connect(lfoGain); lfoGain.connect(trem.gain);
+        // 바람 소리 (낮게, 아주 조금)
+        const nLen = Math.floor(ctx.sampleRate * 1.0);
+        const nBuf = ctx.createBuffer(1, nLen, ctx.sampleRate);
+        const nd = nBuf.getChannelData(0);
+        for (let i = 0; i < nLen; i++) nd[i] = Math.random() * 2 - 1;
+        const noise = ctx.createBufferSource(); noise.buffer = nBuf; noise.loop = true;
+        const nbp = ctx.createBiquadFilter(); nbp.type = 'bandpass'; nbp.frequency.setValueAtTime(800, now); nbp.Q.setValueAtTime(0.7, now);
+        const ng = ctx.createGain(); ng.gain.setValueAtTime(0.02, now);
+        o1.connect(g1); o2.connect(g2); o3.connect(g3);
+        g1.connect(trem); g2.connect(trem); g3.connect(trem);
+        trem.connect(shaper); shaper.connect(lp); lp.connect(master);
+        noise.connect(nbp); nbp.connect(ng); ng.connect(master);
+        master.connect(ctx.destination);
+        [o1, o2, o3, lfo, noise].forEach(o => o.start(now));
+        engineNodes = { ctx, master, o1, o2, o3, lfo, lfoGain, noise, ng, lp, heavy: true };
+        return;
+      }
       master.gain.exponentialRampToValueAtTime(0.055, now + 0.08);
 
       // 고음 위주: 저음 제거 → 살짝 찌그러뜨림(엔진 거친 맛) → 2.5kHz 부근 강조(날카로운 스크림)
@@ -9995,6 +10082,16 @@
       const inGear = vv * ENGINE_GEARS - g;          // 기어 안에서 0 → 1
       const low = g === 0 ? 0.0 : 0.5;               // 변속 직후 회전수
       rpm = low + (0.95 - low) * inGear;
+    }
+    if (engineNodes.heavy) {
+      const fh = ENGINE_H_MIN + (ENGINE_H_MAX - ENGINE_H_MIN) * rpm;
+      o1.frequency.setTargetAtTime(fh, now, 0.03);
+      o2.frequency.setTargetAtTime(fh * 0.5, now, 0.03);
+      o3.frequency.setTargetAtTime(fh * 1.51, now, 0.03);
+      engineNodes.lfo.frequency.setTargetAtTime(fh / 4, now, 0.05);
+      engineNodes.lp.frequency.setTargetAtTime(500 + 1500 * (0.55 * vv + 0.45 * rpm), now, 0.06);
+      ng.gain.setTargetAtTime(0.015 + 0.025 * vv, now, 0.05);
+      return;
     }
     const f = ENGINE_F_MIN + (ENGINE_F_MAX - ENGINE_F_MIN) * rpm;
     o1.frequency.setTargetAtTime(f, now, 0.025);
